@@ -31,14 +31,14 @@ Column {
             height: root.hot ? root.barHeight + 3 : root.barHeight
             radius: height / 2
             color: Qt.alpha(Theme.text, 0.1)
-            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Rectangle {
                 id: fill
                 height: parent.height
                 radius: height / 2
                 color: Theme.tone("action")
                 width: Math.max(height, parent.width * root.shown)
-                Behavior on width { enabled: !seek.pressed; NumberAnimation { duration: 900; easing.type: Easing.Linear } }
+                Behavior on width { enabled: !seek.pressed; NumberAnimation { duration: Motion.ms(900); easing.type: Easing.Linear } }
             }
         }
         // the knob: grows at the playhead while you're over the bar
@@ -50,13 +50,13 @@ Column {
             radius: width / 2
             color: Theme.text
             visible: width > 0.5
-            Behavior on width { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.2 } }
+            Behavior on width { NumberAnimation { duration: Motion.quick; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
         // dragging: the time under your finger
         Rectangle {
             visible: opacity > 0.01
             opacity: seek.pressed ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             x: Math.max(0, Math.min(parent.width - width, fill.width - width / 2))
             y: -height - 6
             width: bubble.implicitWidth + 14
@@ -68,6 +68,7 @@ Column {
                 anchors.centerIn: parent
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 font.weight: Font.Medium
                 font.features: { "tnum": 1 }
                 color: Theme.frame
@@ -91,7 +92,7 @@ Column {
     Item {
         width: parent.width
         height: 12
-        Label { font.pixelSize: Theme.tiny; font.features: { "tnum": 1 }; text: root.fmt(root.shown * root.len) }
+        Label { font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.features: { "tnum": 1 }; text: root.fmt(root.shown * root.len) }
         Label { anchors.right: parent.right; font.pixelSize: Theme.tiny; font.features: { "tnum": 1 }; text: "-" + root.fmt(root.len - root.shown * root.len) }
     }
 }

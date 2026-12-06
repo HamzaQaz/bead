@@ -55,9 +55,23 @@ Singleton {
         function ping(): string { return "ok"; }
     }
 
+    // dev only (Demo.qml, `demo pop passkey…`): how the prompt looks in each
+    // state. Nothing is checked through PAM and nothing is sent anywhere
+    function preview(state: string): void {
+        if (state === "ask") {
+            req = { id: "demo", action: "login", rpId: Demo.worst ? "accounts.northwind-industries-holdings.example.com" : "github.com",
+                    user: Demo.worst ? "aleksandra.wisniewska-kowalczyk@northwind-industries-holdings.example.com" : "you", demo: true };
+            failures = 0; errorText = ""; closeTimer.stop(); timeout.stop(); st = "ask";
+        } else if (!req?.demo) return;
+        else if (state === "error") { errorText = "Wrong password · 2 tries left"; st = "error"; shake(); }
+        else if (state === "checking") st = "checking";
+        else if (state === "success" || state === "cancelled") { st = state; closeTimer.restart(); }
+    }
+
     property string password: ""
     function submit(pw: string): void {
         if (st !== "ask" && st !== "error") return;
+        if (req?.demo) { shake(); return; } // a preview: nothing typed is checked
         if (!pw) { shake(); return; }
         password = pw;
         st = "checking";
@@ -101,6 +115,7 @@ Singleton {
     // answer keyhold over its socket
     property string pending: ""
     function reply(msg: string): void {
+        if (req?.demo) return; // a preview has nobody to answer
         pending = msg;
         sock.connected = false;
         sock.path = req.socket;

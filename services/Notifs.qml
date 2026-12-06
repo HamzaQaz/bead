@@ -41,7 +41,7 @@ Singleton {
     }
     function demoNotify(i: int): void {
         if (!Demo.on) return;
-        const e = DemoData.popup(i, Date.now());
+        const e = Demo.worst ? DemoData.worstPopup(i, Date.now()) : DemoData.popup(i, Date.now());
         entries = [e, ...entries];
         demoPopup(e);
     }

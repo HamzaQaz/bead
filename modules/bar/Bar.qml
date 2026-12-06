@@ -298,7 +298,7 @@ Scope {
                 // and leaves the same way backwards, instead of appearing at once
                 property bool shown: true
                 property real open: shown ? 1 : 0
-                Behavior on open { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutCubic } }
+                Behavior on open { NumberAnimation { duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 visible: open > 0.01
                 opacity: open
                 anchors.horizontalCenter: parent?.horizontalCenter
@@ -306,8 +306,8 @@ Scope {
                 color: btn.lit ? Theme.tone("action") : Qt.alpha(Theme.text, ma.containsMouse ? 0.1 : 0)
                 // Customise → Motion: a little lift under the pointer
                 scale: (0.5 + 0.5 * open) * (Look.v.hoverGrow && ma.containsMouse && !ma.pressed ? 1.08 : ma.pressed ? 0.94 : 1)
-                Behavior on scale { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutBack } }
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on scale { PressAnimation {} }
+                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 Icon {
                     id: btnIcon
                     anchors.fill: parent
@@ -317,7 +317,7 @@ Scope {
                     fill: btn.lit ? 1 : btn.iconFill
                     color: btn.lit ? Theme.frame : btn.tone
                     SequentialAnimation on opacity {
-                        running: btn.pulsing
+                        running: (btn.pulsing) && Motion.moves
                         loops: Animation.Infinite
                         onRunningChanged: if (!running) btnIcon.opacity = 1
                         NumberAnimation { to: 0.35; duration: 650; easing.type: Easing.InOutSine }
@@ -349,7 +349,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 32; height: 32; radius: 16
                     color: Qt.alpha(Theme.text, logoMa.containsMouse ? 0.1 : 0)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                     // bead's mark: "b" and a bead for the full stop
                     Row {
                         anchors.centerIn: parent
@@ -360,6 +360,7 @@ Scope {
                             text: "b"
                             font.family: Theme.font
                             font.pixelSize: 19
+                            font.letterSpacing: Theme.track(19)
                             font.weight: Font.Black
                             color: Theme.tone("action")
                         }
@@ -374,7 +375,7 @@ Scope {
                             readonly property real level: Voice.active ? Voice.level : Dictation.level
                             property real breath: 0
                             SequentialAnimation on breath {
-                                running: beadDot.busy && !beadDot.listening
+                                running: (beadDot.busy && !beadDot.listening) && Motion.moves
                                 loops: Animation.Infinite
                                 NumberAnimation { from: 0; to: 1; duration: 520; easing.type: Easing.InOutSine }
                                 NumberAnimation { from: 1; to: 0; duration: 520; easing.type: Easing.InOutSine }
@@ -385,15 +386,15 @@ Scope {
                                 width: d; height: d; radius: d / 2
                                 color: Theme.tone("action")
                                 opacity: parent.busy ? 0.28 : 0
-                                Behavior on opacity { NumberAnimation { duration: 200 } }
-                                Behavior on d { NumberAnimation { duration: 90 } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                                Behavior on d { NumberAnimation { duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             }
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: 5; height: 5; radius: 2.5
                                 color: Theme.tone("action")
                                 scale: !parent.busy ? 1 : parent.listening ? 1.15 + 0.5 * Math.min(1, parent.level * 1.3) : 1 + 0.3 * parent.breath
-                                Behavior on scale { NumberAnimation { duration: 90 } }
+                                Behavior on scale { NumberAnimation { duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             }
                         }
                     }
@@ -410,7 +411,7 @@ Scope {
                     color: Qt.alpha(Theme.text, Look.v.barPillOpacity)
                     // blurred and dimmed behind the specials pill
                     property real veil: spBox.open ? 1 : 0
-                    Behavior on veil { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                    Behavior on veil { NumberAnimation { duration: Motion.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     opacity: 1 - veil * 0.45
                     layer.enabled: veil > 0
                     layer.effect: MultiEffect {
@@ -451,8 +452,8 @@ Scope {
                         radius: 14
                         visible: wsBox.activeIndex >= 0
                         color: Theme.tone("action")
-                        Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                        Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                        Behavior on height { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     }
 
                     Column {
@@ -470,7 +471,7 @@ Scope {
                                 readonly property var wins: wsBox.winsOf(wsBox.byId, num)
                                 width: wsBox.width
                                 height: wsBox.heightOf(wsBox.byId, num)
-                                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                                Behavior on height { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                 // how much of this workspace the highlight covers right now
                                 // (0-1): colours and size follow the highlight itself, not
                                 // the focus, so they never run ahead of it
@@ -547,8 +548,8 @@ Scope {
                 color: Qt.alpha(Theme.frame, 0.9)
                 border.width: 1
                 border.color: Qt.alpha(Theme.text, 0.08)
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fade(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                Behavior on scale { NumberAnimation { duration: Motion.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 readonly property string open: root.specialOn[win.monitor?.name ?? ""] ?? ""
                 readonly property var shown: root.specials.filter(sp => sp.always
                     || Hyprland.workspaces.values.some(w => w.name === "special:" + sp.name))
@@ -567,7 +568,7 @@ Scope {
                             x: 2
                             width: 28; height: 28; radius: 14
                             color: open ? Theme.tone("action") : Qt.alpha(Theme.text, spMa.containsMouse ? 0.1 : 0)
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             Icon {
                                 anchors.centerIn: parent
                                 name: sp.modelData.glyph
@@ -609,6 +610,7 @@ Scope {
                     elide: Text.ElideRight
                     font.family: Theme.font
                     font.pixelSize: Theme.small
+                    font.letterSpacing: Theme.track(Theme.small)
                     font.weight: Font.Medium
                     color: Theme.subtext
                     text: parent.t?.title ?? ""
@@ -668,7 +670,7 @@ Scope {
                             x: parent.width - width + 1; y: -1
                             width: Math.max(14, n.implicitWidth + 6); height: 14; radius: 7
                             color: Updates.restart ? Theme.tone("warning") : Theme.tone("action")
-                            Text { id: n; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: Theme.frame; text: Updates.count > 99 ? "99+" : Updates.count }
+                            Text { id: n; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.frame; text: Updates.count > 99 ? "99+" : Updates.count }
                         }
                     }
                     // Discord: while it's connected, with the unread count; rings with a call
@@ -687,9 +689,9 @@ Scope {
                             x: parent.width - width + 1; y: -1
                             width: Math.max(14, dn.implicitWidth + 6); height: 14; radius: 7
                             color: Theme.tone("action")
-                            scale: visible ? 1 : 0
-                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                            Text { id: dn; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: Theme.frame; text: Discord.dmCount > 99 ? "99+" : Discord.dmCount }
+                            scale: visible ? 1 : 0.5
+                            Behavior on scale { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutBack } }
+                            Text { id: dn; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.frame; text: Discord.dmCount > 99 ? "99+" : Discord.dmCount }
                         }
                     }
                     // WhatsApp / Telegram (when on in Settings): with the unread count
@@ -705,9 +707,9 @@ Scope {
                             x: parent.width - width + 1; y: -1
                             width: Math.max(14, mn.implicitWidth + 6); height: 14; radius: 7
                             color: Theme.tone("action")
-                            scale: visible ? 1 : 0
-                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                            Text { id: mn; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: Theme.frame; text: Messengers.count > 99 ? "99+" : Messengers.count }
+                            scale: visible ? 1 : 0.5
+                            Behavior on scale { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutBack } }
+                            Text { id: mn; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.frame; text: Messengers.count > 99 ? "99+" : Messengers.count }
                         }
                     }
                     // the tray panel: every app, pin some to the bar
@@ -738,7 +740,7 @@ Scope {
                             width: 32
                             height: shown ? 32 : 0
                             visible: height > 0.5
-                            Behavior on height { enabled: Look.v.trayPop; NumberAnimation { duration: Motion.ms(340); easing.type: Easing.OutCubic } }
+                            Behavior on height { enabled: Look.v.trayPop; NumberAnimation { duration: Motion.ms(340); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         MouseArea {
                             id: tray
                             readonly property SystemTrayItem modelData: slot.modelData
@@ -748,7 +750,7 @@ Scope {
                             scale: slot.shown ? 1 : 0.3
                             opacity: slot.shown ? 1 : 0
                             Behavior on scale { enabled: Look.v.trayPop; NumberAnimation { duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.2 * Motion.bounce } }
-                            Behavior on opacity { enabled: Look.v.trayPop; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: Look.v.trayPop; NumberAnimation { duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -763,7 +765,7 @@ Scope {
                                 anchors.fill: parent
                                 radius: 14
                                 color: Qt.alpha(Theme.text, tray.containsMouse ? 0.1 : 0)
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             }
                             IconImage {
                                 anchors.centerIn: parent
@@ -780,7 +782,7 @@ Scope {
                 Rectangle {
                     id: barClock
                     property real open: Look.v.barClock ? 1 : 0
-                    Behavior on open { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutCubic } }
+                    Behavior on open { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     visible: open > 0.01
                     opacity: open
                     scale: 0.6 + 0.4 * open
@@ -809,6 +811,7 @@ Scope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         font.family: Theme.font
                         font.pixelSize: Theme.title
+                        font.letterSpacing: Theme.track(Theme.title)
                         font.features: { "tnum": 1 }
                     }
                     ClockText { font.weight: Font.Medium; color: Theme.text; text: Qt.formatTime(clock.date, Look.v.clock24 ? "hh" : "h") }
@@ -818,7 +821,7 @@ Scope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 3
                         opacity: secs.date.getSeconds() % 2 ? 0.25 : 0.7
-                        Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.InOutSine } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(450); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
                         SystemClock { id: secs; precision: SystemClock.Seconds }
                         Repeater {
                             model: 2

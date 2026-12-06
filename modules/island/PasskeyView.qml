@@ -29,11 +29,16 @@ Item {
     // the last real state, held while the island fades out (src.st is "" by then)
     property string st: ""
     readonly property string liveSt: src.st
-    onLiveStChanged: if (liveSt) st = liveSt
+    // and its words: src.doneText follows src.st, which goes back to "" as the
+    // island hides, and read live it then said "Cancelled" after "Signed in"
+    property string doneText: ""
+    onLiveStChanged: if (liveSt) { st = liveSt; doneText = src.doneText; }
     readonly property bool result: st === "success" || st === "cancelled"
     readonly property bool checking: st === "checking"
     readonly property bool wrong: st === "error"
 
+    // demo mode (public screenshots): no photo and no name of yours
+    readonly property string who: Demo.on ? "you" : Session.firstName
     readonly property real wantW: 360
     readonly property real wantH: content.implicitHeight + 36
 
@@ -43,11 +48,11 @@ Item {
     property real shakeX: 0
     SequentialAnimation {
         id: shake
-        NumberAnimation { target: root; property: "shakeX"; to: -10; duration: 50 }
-        NumberAnimation { target: root; property: "shakeX"; to: 9; duration: 70 }
-        NumberAnimation { target: root; property: "shakeX"; to: -6; duration: 60 }
-        NumberAnimation { target: root; property: "shakeX"; to: 3; duration: 60 }
-        NumberAnimation { target: root; property: "shakeX"; to: 0; duration: 60 }
+        NumberAnimation { target: root; property: "shakeX"; to: -10; duration: Motion.ms(50); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+        NumberAnimation { target: root; property: "shakeX"; to: 9; duration: Motion.ms(70); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+        NumberAnimation { target: root; property: "shakeX"; to: -6; duration: Motion.ms(60); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+        NumberAnimation { target: root; property: "shakeX"; to: 3; duration: Motion.ms(60); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+        NumberAnimation { target: root; property: "shakeX"; to: 0; duration: Motion.ms(60); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
     }
     Connections { target: Passkey; function onShake() { shake.restart(); } }
     Connections { target: Polkit; function onShake() { shake.restart(); } }
@@ -75,7 +80,7 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 rotation: spin
                 property real spin: 0
-                NumberAnimation on spin { running: root.checking; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
+                NumberAnimation on spin { running: (root.checking) && Motion.moves; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
                 ShapePath {
                     strokeColor: root.ringTone
                     strokeWidth: 3
@@ -85,21 +90,21 @@ Item {
                         centerX: 38; centerY: 38; radiusX: 36; radiusY: 36
                         startAngle: -90
                         sweepAngle: root.checking ? 110 : 360
-                        Behavior on sweepAngle { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                        Behavior on sweepAngle { NumberAnimation { duration: Motion.ms(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     }
                 }
                 opacity: root.checking || root.wrong || root.st === "success" ? 1 : 0.35
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             }
             Item {
                 anchors.centerIn: parent
                 width: 62; height: 62
                 scale: root.st === "success" ? 1.06 : 1
-                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+                Behavior on scale { NumberAnimation { duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                 Image {
                     id: face
                     anchors.fill: parent
-                    source: "file://" + Quickshell.env("HOME") + "/.face"
+                    source: Demo.on ? "" : "file://" + Quickshell.env("HOME") + "/.face"
                     sourceSize: Qt.size(124, 124)
                     visible: false
                 }
@@ -111,9 +116,9 @@ Item {
                     color: Qt.alpha(Theme.tone("action"), 0.18)
                     Text {
                         anchors.centerIn: parent
-                        font.family: Theme.font; font.pixelSize: 26; font.weight: Font.Bold
+                        font.family: Theme.font; font.pixelSize: 26; font.letterSpacing: Theme.track(26); font.weight: Font.Bold
                         color: Theme.tone("action")
-                        text: (Session.firstName || "?").charAt(0).toUpperCase()
+                        text: (root.who || "?").charAt(0).toUpperCase()
                     }
                 }
             }
@@ -122,7 +127,7 @@ Item {
                 x: parent.width - width - 2; y: parent.height - height - 2
                 width: 26; height: 26; radius: 13
                 color: root.st === "success" ? Theme.tone("success") : root.wrong ? Theme.tone("error") : Theme.tone("action")
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 border.width: 3
                 border.color: Theme.frame
                 Icon {
@@ -142,9 +147,10 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 font.family: Theme.font
                 font.pixelSize: 16
+                font.letterSpacing: Theme.track(16)
                 font.weight: Font.Bold
                 color: Theme.text
-                text: root.result ? root.src.doneText : root.src.title
+                text: root.result ? root.doneText : root.src.title
             }
             Text {
                 width: parent.width
@@ -155,6 +161,7 @@ Item {
                 elide: Text.ElideRight
                 font.family: Theme.font
                 font.pixelSize: 12
+                font.letterSpacing: Theme.track(12)
                 color: Theme.subtext
                 text: root.src.subtitle
             }
@@ -166,6 +173,7 @@ Item {
                 elide: Text.ElideRight
                 font.family: Theme.font
                 font.pixelSize: 11
+                font.letterSpacing: Theme.track(11)
                 color: Qt.alpha(Theme.subtext, 0.8)
                 text: root.src.detail
             }
@@ -181,8 +189,8 @@ Item {
             border.width: 1.5
             border.color: root.wrong ? Qt.alpha(Theme.tone("error"), 0.8)
                 : field.activeFocus ? Qt.alpha(Theme.tone("action"), 0.6) : Qt.alpha(Theme.text, 0.08)
-            Behavior on border.color { ColorAnimation { duration: 160 } }
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             Icon {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter
@@ -218,7 +226,7 @@ Item {
                 font.family: Theme.font
                 font.pixelSize: 13
                 color: Qt.alpha(Theme.subtext, 0.8)
-                text: root.checking ? "Checking…" : "Password for " + (Session.firstName || "you")
+                text: root.checking ? "Checking…" : "Password for " + (root.who || "you")
             }
             // show / hide
             Icon {
@@ -238,18 +246,19 @@ Item {
             width: parent.width
             height: note.text ? 16 : 0
             visible: !root.result
-            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Row {
                 anchors.centerIn: parent
                 spacing: 5
                 opacity: note.text ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 Icon { anchors.verticalCenter: parent.verticalCenter; name: root.wrong && root.src.errorText ? "error" : "keyboard_capslock"; size: 14; fill: 1; color: note.color }
                 Text {
                     id: note
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.font
                     font.pixelSize: 11
+                    font.letterSpacing: Theme.track(11)
                     font.weight: Font.Medium
                     color: root.wrong && root.src.errorText ? Theme.tone("error") : Theme.tone("warning")
                     text: root.wrong && root.src.errorText ? root.src.errorText : CapsLock.on ? "Caps Lock is on" : ""
@@ -275,12 +284,12 @@ Item {
                         : Qt.alpha(Theme.text, bma.containsMouse ? 0.12 : 0.07)
                     opacity: root.checking && !modelData.main ? 0.5 : 1
                     scale: bma.pressed ? 0.95 : 1
-                    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on scale { PressAnimation {} }
+                    Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                     Text {
                         anchors.centerIn: parent
                         opacity: b.modelData.main && root.checking ? 0 : 1
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         font.family: Theme.font
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -292,10 +301,10 @@ Item {
                         anchors.centerIn: parent
                         visible: b.modelData.main
                         opacity: root.checking ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         name: "progress_activity"; size: 18
                         color: Theme.frame
-                        RotationAnimation on rotation { running: root.checking; loops: Animation.Infinite; from: 0; to: 360; duration: 800 }
+                        RotationAnimation on rotation { running: (root.checking) && Motion.moves; loops: Animation.Infinite; from: 0; to: 360; duration: 800 }
                     }
                     MouseArea {
                         id: bma

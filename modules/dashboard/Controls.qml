@@ -32,15 +32,6 @@ Row {
         height: width
         anchors.verticalCenter: parent?.verticalCenter
 
-        // the big one breathes while music plays (on the outer item, so it
-        // doesn't fight the hover/press scale of the face)
-        SequentialAnimation {
-            running: b.big && root.playing
-            loops: Animation.Infinite
-            onRunningChanged: if (!running) b.scale = 1
-            NumberAnimation { target: b; property: "scale"; to: 1.04; duration: 1100; easing.type: Easing.InOutSine }
-            NumberAnimation { target: b; property: "scale"; to: 1; duration: 1100; easing.type: Easing.InOutSine }
-        }
 
         function press(): void {
             ripple.restart();
@@ -59,8 +50,8 @@ Row {
             opacity: 0
             ParallelAnimation {
                 id: ripple
-                NumberAnimation { target: ring; property: "scale"; from: 1; to: 1.55; duration: 520; easing.type: Easing.OutCubic }
-                NumberAnimation { target: ring; property: "opacity"; from: 0.7; to: 0; duration: 520; easing.type: Easing.OutCubic }
+                NumberAnimation { target: ring; property: "scale"; from: 1; to: 1.55; duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                NumberAnimation { target: ring; property: "opacity"; from: 0.7; to: 0; duration: Motion.fade(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             }
         }
         Rectangle {
@@ -68,9 +59,9 @@ Row {
             anchors.fill: parent
             radius: width / 2
             color: b.big ? Theme.tone("action") : Qt.alpha(Theme.text, b.active ? 0.16 : ma.containsMouse ? 0.12 : 0.06)
-            scale: ma.pressed ? 0.86 : ma.containsMouse ? 1.05 : 1
-            Behavior on scale { SpringAnimation { spring: 6; damping: 0.28; epsilon: 0.002 } }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            scale: ma.pressed ? 0.92 : ma.containsMouse ? 1.05 : 1
+            Behavior on scale { PressAnimation {} }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             PlayPause { // the big one: a shape that morphs between play and pause
                 visible: b.big
                 anchors.centerIn: parent
@@ -96,7 +87,7 @@ Row {
                 size: b.big ? root.size * 0.5 : root.size * 0.36
                 fill: 1
                 color: b.big ? Theme.frame : b.active ? Theme.tone("action") : Theme.text
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 // a new glyph (play <-> pause, repeat <-> repeat one): the old one
                 // shrinks away under it while this one grows in and settles
                 property string last: ""
@@ -108,15 +99,15 @@ Row {
                 Component.onCompleted: last = name
                 ParallelAnimation {
                     id: morph
-                    NumberAnimation { target: glyph; property: "scale"; from: 0.55; to: 1; duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
-                    NumberAnimation { target: glyph; property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: ghost; property: "scale"; from: 1; to: 0.55; duration: 200; easing.type: Easing.InCubic }
-                    NumberAnimation { target: ghost; property: "opacity"; from: 1; to: 0; duration: 160; easing.type: Easing.InCubic }
+                    NumberAnimation { target: glyph; property: "scale"; from: 0.8; to: 1; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: glyph; property: "opacity"; from: 0; to: 1; duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: ghost; property: "scale"; from: 1; to: 0.8; duration: Motion.ms(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: ghost; property: "opacity"; from: 1; to: 0; duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                 }
                 SequentialAnimation {
                     id: kickAnim
-                    NumberAnimation { target: glyph; property: "kickX"; to: 7; duration: 90; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: glyph; property: "kickX"; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                    NumberAnimation { target: glyph; property: "kickX"; to: 7; duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: glyph; property: "kickX"; to: 0; duration: Motion.ms(380); easing.type: Easing.OutBack; easing.overshoot: 2 }
                 }
             }
         }
@@ -128,7 +119,7 @@ Row {
             height: width
             radius: width / 2
             color: Theme.tone("action")
-            Behavior on width { SpringAnimation { spring: 5; damping: 0.3 } }
+            Behavior on width { NumberAnimation { duration: Motion.quick; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.press() }
     }

@@ -15,7 +15,7 @@ Rectangle {
     radius: 14
     color: accent ? Theme.tone("action") : Qt.alpha(Theme.text, aMa.pressed ? 0.16 : aMa.containsMouse ? 0.11 : 0.06)
     scale: aMa.pressed ? 0.94 : 1
-    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+    Behavior on scale { PressAnimation {} }
     Row {
         id: actRow
         anchors.centerIn: parent
@@ -24,7 +24,7 @@ Rectangle {
         Text {
             visible: act.text !== ""   // icon-only: just the glyph, square-ish
             anchors.verticalCenter: parent.verticalCenter
-            font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
             color: act.accent ? Theme.frame : Theme.text
             text: act.text
         }

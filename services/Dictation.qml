@@ -57,7 +57,7 @@ Singleton {
     Process {
         id: helper
         command: [Paths.cmd("bead-dictate"), "--live", "--partials",
-            "--server", "http://127.0.0.1:" + Voice.whisperPort]
+            "--server", "http://127.0.0.1:" + Voice.whisperPort, "--model", SpeechModels.path, "--lang", SpeechModels.lang]
         stdinEnabled: true
         stdout: SplitParser {
             onRead: line => {

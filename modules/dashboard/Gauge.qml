@@ -13,7 +13,7 @@ Column {
     Item {
         width: parent.width
         height: 14
-        Label { text: gg.label; font.pixelSize: Theme.caption }
+        Label { text: gg.label; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption) }
         Label {
             anchors.right: parent.right
             text: gg.value
@@ -33,8 +33,7 @@ Column {
             radius: 3
             width: Math.max(height, parent.width * Math.max(0, Math.min(1, gg.level)))
             color: gg.level > 0.85 ? Theme.tone("error") : Theme.tone("action")
-            Behavior on width { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.2 } }
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         }
     }
 }

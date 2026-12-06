@@ -44,6 +44,7 @@ Singleton {
     property alias units: a.units                   // "auto" | "celsius" | "fahrenheit"
     property alias askModel: a.askModel             // "sonnet" | "opus" | "haiku"
     property alias askVia: a.askVia                 // "claude" (Claude Code) | "api" (own key) | "local"
+    property alias dictationModel: a.dictationModel // speech model id (data/speech-models.json); voice commands use it too
     property alias clipHints: a.clipHints           // copied a colour, address, tracking number: the island offers what's next
     property alias nightLight: a.nightLight         // "off" | "on" | "sunset": a warmer screen (services/NightLight.qml)
     property alias nightTemp: a.nightTemp           // its colour temperature, K (2500 to 6000)
@@ -95,6 +96,7 @@ Singleton {
             property string units: "auto"
             property string askModel: Quickshell.env("BEAD_ASK_MODEL") || "sonnet"
             property string askVia: "claude"
+            property string dictationModel: "base.en"
             property bool gameMode: true
             property string nightLight: "off"
             property real nightTemp: 4500

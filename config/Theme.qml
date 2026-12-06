@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "blend.js" as Blend
+import "type.js" as Type
 
 // Colours come from Tint (bin/bead-tint: built from the wallpaper, written to
 // $XDG_STATE_HOME/bead/scheme.json) and follow it live. Until Tint has run,
@@ -55,6 +56,8 @@ Singleton {
     readonly property int title: 15     // a row's or a card's name
     readonly property int heading: 22   // a page's title
     readonly property int display: 28   // a big number, a hero's name
+    // letter-spacing for a size: tight when big, a touch open when tiny
+    function track(px: real): real { return Type.track(px); }
     // Customise → Look & feel: an accent of your own (else the wallpaper's), the frame's colour
     readonly property string accent: Look.v.accent
     function acc(fallbackKey: string, fallback: string): color { return accent ? accent : c(fallbackKey, fallback); }

@@ -42,7 +42,7 @@ Item {
     readonly property string wallPath: Wallpaper.stillPath
     // staggered entrance, replayed on every open
     property real enter: 0
-    NumberAnimation { id: enterAnim; target: root; property: "enter"; from: 0; to: 1; duration: 520 }
+    NumberAnimation { id: enterAnim; target: root; property: "enter"; from: 0; to: 1; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
     readonly property real cardH: {
         let r = 9 / 16; // the tallest monitor's shape
         for (const w of spaces) { const m = mon(w); if (m.w > 0) r = Math.max(r, m.h / m.w); }
@@ -185,6 +185,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         font.pixelSize: Theme.small
+        font.letterSpacing: Theme.track(Theme.small)
         opacity: root.enter
         text: root.caption || (root.picked ? ((Demo.on ? root.picked.wayland?.appId : root.picked.title) || "Window") + "  ·  f float  ·  x close  ·  p pin" + (root.pick >= 0 ? "  ·  Enter focus" : "")
             : "←/→ choose  ·  ↓ pick a window  ·  Enter go  ·  drag a window to move it")
@@ -203,7 +204,7 @@ Item {
         // keep the selected card in view
         readonly property real target: Math.max(0, Math.min(contentWidth - width, root.current * (root.cardW + root.gap) - (width - root.cardW) / 2))
         onTargetChanged: contentX = target
-        Behavior on contentX { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on contentX { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
         Row {
             id: row
@@ -242,6 +243,7 @@ Item {
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             font.pixelSize: Theme.caption
+                            font.letterSpacing: Theme.track(Theme.caption)
                             visible: root.multiMonitor
                             text: card.modelData.monitor?.name ?? ""
                         }
@@ -256,8 +258,8 @@ Item {
                         border.width: card.sel || dropTarget ? 2 : 1
                         border.color: dropTarget ? Theme.tone("success") : card.sel ? Theme.tone("action") : Qt.alpha(Theme.text, 0.08)
                         scale: dropTarget ? 1.03 : card.sel ? 1 : 0.97
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                        Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                        Behavior on border.color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         readonly property real k: card.m.w > 0 ? Math.min(width / card.m.w, height / card.m.h) : 0
                         MouseArea {
                             id: cardMa
@@ -349,7 +351,7 @@ Item {
                                         }
                                     }
                                     property real dragOp: root.dragging === modelData ? 0.3 : 1
-                                    Behavior on dragOp { NumberAnimation { duration: 160 } }
+                                    Behavior on dragOp { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                     // a window arriving (dropped here, or opened) eases in
                                     property real arriveOp: 1
                                     property real arriveScale: 1
@@ -358,8 +360,8 @@ Item {
                                     Component.onCompleted: if (root.visible && root.enter >= 1) arrive.restart()
                                     ParallelAnimation {
                                         id: arrive
-                                        NumberAnimation { target: thumb; property: "arriveScale"; from: 0.6; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
-                                        NumberAnimation { target: thumb; property: "arriveOp"; from: 0; to: 1; duration: 220 }
+                                        NumberAnimation { target: thumb; property: "arriveScale"; from: 0.6; to: 1; duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                                        NumberAnimation { target: thumb; property: "arriveOp"; from: 0; to: 1; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                                     }
                                     MouseArea {
                                         id: winMa
@@ -419,7 +421,7 @@ Item {
                 height: 30 + root.cardH
                 readonly property bool over: !!root.dragging && root.dropIndex === root.spaces.length
                 opacity: root.enter * (root.dragging ? 1 : 0.45)
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 Rectangle {
                     y: 30
                     width: parent.width
@@ -429,7 +431,7 @@ Item {
                     border.width: parent.over ? 2 : 1
                     border.color: parent.over ? Theme.tone("success") : Qt.alpha(Theme.text, 0.1)
                     scale: parent.over ? 1.05 : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     Icon { anchors.centerIn: parent; name: "add"; size: 20; color: parent.parent.over ? Theme.tone("success") : Theme.subtext }
                 }
             }
@@ -457,7 +459,7 @@ Item {
             color: Theme.frame
             border.width: 2
             border.color: Theme.tone(root.dropIndex >= 0 ? "success" : "action")
-            Behavior on border.color { ColorAnimation { duration: 150 } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             ScreencopyView {
                 anchors.fill: parent
                 anchors.margins: 2
@@ -467,8 +469,8 @@ Item {
         }
         ParallelAnimation {
             id: lift
-            NumberAnimation { target: ghostCard; property: "scale"; from: 0.7; to: 1.06; duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2 }
-            NumberAnimation { target: ghostCard; property: "opacity"; from: 0.4; to: 0.92; duration: 160 }
+            NumberAnimation { target: ghostCard; property: "scale"; from: 0.7; to: 1.06; duration: Motion.ms(200); easing.type: Easing.OutBack; easing.overshoot: 2 }
+            NumberAnimation { target: ghostCard; property: "opacity"; from: 0.4; to: 0.92; duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         }
         // fly to a point (in root), shrink and fade, then hide
         function land(p: point, into: bool): void {
@@ -479,10 +481,10 @@ Item {
         }
         ParallelAnimation {
             id: landing
-            NumberAnimation { id: landX; target: ghost; property: "x"; duration: 260; easing.type: Easing.InOutCubic }
-            NumberAnimation { id: landY; target: ghost; property: "y"; duration: 260; easing.type: Easing.InOutCubic }
-            NumberAnimation { id: landScale; target: ghostCard; property: "scale"; duration: 260; easing.type: Easing.InCubic }
-            NumberAnimation { id: landOp; target: ghostCard; property: "opacity"; duration: 260; easing.type: Easing.InCubic }
+            NumberAnimation { id: landX; target: ghost; property: "x"; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+            NumberAnimation { id: landY; target: ghost; property: "y"; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+            NumberAnimation { id: landScale; target: ghostCard; property: "scale"; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+            NumberAnimation { id: landOp; target: ghostCard; property: "opacity"; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             onFinished: { ghost.src = null; ghost.x = Qt.binding(() => root.dragPos.x - ghost.width / 2); ghost.y = Qt.binding(() => root.dragPos.y - ghost.height / 2); }
         }
     }

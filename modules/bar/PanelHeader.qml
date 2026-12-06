@@ -19,6 +19,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             font.family: Theme.font
             font.pixelSize: Theme.title
+            font.letterSpacing: Theme.track(Theme.title)
             font.weight: Font.Medium
             color: Theme.text
             text: head.title

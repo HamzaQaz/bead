@@ -19,7 +19,7 @@ Item {
     property real fill: 0
     property string ref: ""   // glyph whose outline sets the centring
     property color color: Theme.text
-    Behavior on fill { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on fill { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
     width: size  // callers may override
     height: size

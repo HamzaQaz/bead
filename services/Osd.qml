@@ -6,10 +6,12 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.UPower
+import qs.config
+import "usb.js" as Usb
 
 // Small events worth a glance, shown as island toasts (Island.qml listens):
-// wireless device batteries (charging, low, full), Bluetooth devices coming and
-// going, Do Not Disturb, keyboard layout changes. Silent for a few seconds after
+// wireless device batteries (charging, low, full), Bluetooth and USB devices
+// coming and going, Do Not Disturb, keyboard layout changes. Silent for a few seconds after
 // startup, so a restart doesn't announce everything that's already there.
 Singleton {
     id: root
@@ -111,6 +113,78 @@ Singleton {
             }
             Component.onCompleted: check()
         }
+    }
+
+    // ── USB devices (services/usb.js): a toast and a soft tone ──
+    // events arriving within 400 ms of each other (a dock, a hub, a reset) are one toast
+    property var usbBurst: []
+    property var usbSeen: ({})   // DEVPATH -> { name, glyph }: udev's "remove" has no name
+    function usbHeard(block: string): void {
+        const p = Usb.parse(block);
+        const e = Usb.event(p, usbSeen);
+        if (p.ACTION === "add" && Usb.known(p) && p.DEVPATH) usbSeen[p.DEVPATH] = { name: Usb.nameOf(p), glyph: Usb.glyphOf(p) };
+        if (!e || (!Look.v.islandUsb && !Look.v.islandUsbSound)) return;
+        usbBurst = usbBurst.concat([e]);
+        usbQuiet.restart();
+    }
+    Timer {
+        id: usbQuiet
+        interval: 400
+        onTriggered: {
+            const s = Usb.summary(root.usbBurst);
+            root.usbBurst = [];
+            if (!s || !root.primed) return;
+            console.info("usb:", s.text);
+            if (Look.v.islandUsb) root.say(s.glyph, s.text, s.added ? "action" : "loading", 1700);
+            // no tone under Do Not Disturb or while a game is fullscreen
+            if (Look.v.islandUsbSound && !Notifs.dnd && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false))
+                Quickshell.execDetached(["pw-play", Paths.share + "/data/sounds/" + (s.added ? "usb-in.wav" : "usb-out.wav")]);
+        }
+    }
+    // udevadm prints a block per event: a "UDEV  [time] add …" line, then KEY=value
+    // lines (the blank line between them never arrives: SplitParser drops empty
+    // lines). A block ends at the next one's header, or after a moment of quiet
+    property string usbLines: ""
+    function usbFlush(): void {
+        const b = usbLines;
+        usbLines = "";
+        if (b) usbHeard(b);
+    }
+    Timer { id: usbEnd; interval: 80; onTriggered: root.usbFlush() }
+    Process {
+        id: usbWatch
+        running: true
+        command: ["udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb/usb_device"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (/^UDEV\s/.test(line)) root.usbFlush();
+                if (line.trim() !== "") root.usbLines += line + "\n";
+                usbEnd.restart();
+            }
+        }
+        onExited: usbAgain.start()
+    }
+    Timer { id: usbAgain; interval: 5000; onTriggered: usbWatch.running = true }
+    // what's plugged in already, so pulling it out says its name
+    Process {
+        running: true
+        command: ["sh", "-c", "for d in /sys/bus/usb/devices/*; do [ -f \"$d/idVendor\" ] && udevadm info -q property \"$d\" && echo; echo '--'; done"]
+        stdout: SplitParser {
+            splitMarker: "\n--\n"
+            onRead: block => {
+                const p = Usb.parse(block);
+                if (Usb.known(p) && p.DEVPATH) root.usbSeen[p.DEVPATH] = { name: Usb.nameOf(p), glyph: Usb.glyphOf(p) };
+            }
+        }
+    }
+
+    // ── a chime at login ──
+    // Once per login, as bead first starts (a mark in $XDG_RUNTIME_DIR, gone at
+    // logout), so restarting bead stays quiet. PipeWire can start after bead
+    // does, so pw-play gets a few tries before giving up.
+    Process {
+        running: Look.v.bootSound
+        command: ["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/bead/chimed"; [ -e "$m" ] && exit; mkdir -p "${m%/*}" && : >"$m"; for i in 1 2 3 4 5 6 7 8 9 10; do pw-play "$1" && exit; sleep 0.5; done', "sh", Paths.share + "/data/sounds/boot.wav"]
     }
 
     // ── Bluetooth devices ──

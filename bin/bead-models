@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Dictation's speech models: list them, or download one.
+
+  bead-models list       one JSON object: {"dir", "default", "models": [... + "present"]}
+  bead-models get ID     downloads ID into the models folder, printing JSON lines:
+                         {"progress": 0..1} ... then {"done": path} or {"error": "..."}
+
+The list is data/speech-models.json; only the models in it can be fetched, and
+a download only counts once its sha256 matches (it goes to FILE.part first, so
+a half-finished one is never used). Only the Python standard library is used.
+"""
+import hashlib
+import json
+import os
+import signal
+import sys
+import urllib.request
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+
+
+def registry_path():
+    for p in (os.path.join(HERE, "..", "data", "speech-models.json"),
+              os.path.join(HERE, "..", "share", "bead", "data", "speech-models.json")):
+        if os.path.exists(p):
+            return os.path.normpath(p)
+    raise FileNotFoundError("speech-models.json not found")
+
+
+def models_dir():
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "bead-models")
+
+
+def load(path=None):
+    with open(path or registry_path()) as f:
+        return json.load(f)
+
+
+def find(reg, mid):
+    return next((m for m in reg["models"] if m["id"] == mid), None)
+
+
+def problems(reg):
+    """What's wrong with a registry (an empty list when it's fine)."""
+    out, ids, files = [], set(), set()
+    if not find(reg, reg.get("default", "")):
+        out.append("default isn't one of the models")
+    for m in reg["models"]:
+        mid = m.get("id", "?")
+        for k in ("id", "name", "engine", "file", "url", "bytes", "sha256", "lang", "note"):
+            if k not in m:
+                out.append(f"{mid}: no {k}")
+        if mid in ids:
+            out.append(f"{mid}: id used twice")
+        if m.get("file") in files:
+            out.append(f"{mid}: file used twice")
+        ids.add(mid)
+        files.add(m.get("file"))
+        if m.get("engine") != "whisper":
+            out.append(f"{mid}: unknown engine")
+        if not str(m.get("url", "")).startswith("https://"):
+            out.append(f"{mid}: url isn't https")
+        if os.path.basename(m.get("file", "")) != m.get("file") or not m.get("file"):
+            out.append(f"{mid}: file must be a plain name")
+        if not (isinstance(m.get("sha256"), str) and len(m["sha256"]) == 64):
+            out.append(f"{mid}: sha256 isn't 64 hex digits")
+    return out
+
+
+def listing(reg, d):
+    ms = [dict(m, present=os.path.exists(os.path.join(d, m["file"]))) for m in reg["models"]]
+    return {"dir": d, "default": reg["default"], "models": ms}
+
+
+def say(**kw):
+    print(json.dumps(kw), flush=True)
+
+
+def fetch(m, d, opener=urllib.request.urlopen, report=say):
+    """Download m into d, checking its size and sha256; returns the path."""
+    os.makedirs(d, exist_ok=True)
+    dest = os.path.join(d, m["file"])
+    part = dest + ".part"
+    h = hashlib.sha256()
+    got, shown = 0, -1
+    try:
+        with opener(m["url"], timeout=30) as r, open(part, "wb") as f:
+            while True:
+                b = r.read(1 << 20)
+                if not b:
+                    break
+                f.write(b)
+                h.update(b)
+                got += len(b)
+                pct = int(got * 100 / m["bytes"])
+                if pct != shown:
+                    shown = pct
+                    report(progress=round(min(got / m["bytes"], 1), 3))
+        if got != m["bytes"] or h.hexdigest() != m["sha256"]:
+            raise ValueError("the download didn't match its checksum")
+        os.replace(part, dest)
+        return dest
+    except BaseException:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+
+
+def main(argv):
+    reg = load()
+    if argv[:1] == ["list"]:
+        print(json.dumps(listing(reg, models_dir())))
+        return 0
+    if len(argv) == 2 and argv[0] == "get":
+        m = find(reg, argv[1])
+        if not m:
+            say(error="no model called " + argv[1])
+            return 1
+        # cancelled from the Settings window: still clean up the .part
+        signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))
+        try:
+            say(done=fetch(m, models_dir()))
+            return 0
+        except Exception as e:
+            say(error=str(e)[:200] or "download failed")
+            return 1
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

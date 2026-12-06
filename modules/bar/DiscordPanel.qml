@@ -21,6 +21,7 @@ PanelColumn {
         x: 4
         font.family: Theme.font
         font.pixelSize: Theme.caption
+        font.letterSpacing: Theme.track(Theme.caption)
         font.weight: Font.Medium
         color: Theme.subtext
     }
@@ -30,6 +31,7 @@ PanelColumn {
         wrapMode: Text.Wrap
         font.family: Theme.font
         font.pixelSize: Theme.small
+        font.letterSpacing: Theme.track(Theme.small)
         color: Theme.subtext
     }
 
@@ -109,7 +111,7 @@ PanelColumn {
             name: "refresh"
             size: 15
             color: Theme.subtext
-            RotationAnimation on rotation { running: Discord.scanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
+            RotationAnimation on rotation { running: (Discord.scanning) && Motion.moves; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
             MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Discord.scanVoice() }
         }
     }

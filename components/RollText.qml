@@ -24,11 +24,11 @@ Item {
     property bool front: true
 
     // a reading turning good or bad eases into its colour
-    Behavior on color { enabled: Motion.on; ColorAnimation { duration: Motion.ms(320); easing.type: Easing.OutCubic } }
+    Behavior on color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
 
     implicitWidth: Math.min(maxWidth, cur.implicitWidth)
     implicitHeight: a.implicitHeight
-    Behavior on implicitWidth { enabled: Motion.on && r.ready && r.easeWidth; NumberAnimation { duration: Motion.ms(240); easing.type: Easing.OutCubic } }
+    Behavior on implicitWidth { enabled: Motion.moves && r.ready && r.easeWidth; NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
     property bool ready: false
     // the first text is bound so the size is right from the first frame (a row
@@ -39,7 +39,7 @@ Item {
 
     onTextChanged: {
         if (!ready) return;
-        if (!Motion.on || !visible || opacity < 0.05) { roll.stop(); cur.text = text; cur.y = 0; cur.opacity = 1; other().opacity = 0; return; }
+        if (!Motion.moves || !visible || opacity < 0.05) { roll.stop(); cur.text = text; cur.y = 0; cur.opacity = 1; other().opacity = 0; return; }
         if (text === cur.text) return;
         roll.stop();
         const out = cur, inn = other();
@@ -72,13 +72,13 @@ Item {
 
     ParallelAnimation {
         id: roll
-        NumberAnimation { id: outY; property: "y"; to: -r.rise; duration: Motion.ms(160); easing.type: Easing.InCubic }
-        NumberAnimation { id: outOp; property: "opacity"; to: 0; duration: Motion.ms(130); easing.type: Easing.OutQuad }
+        NumberAnimation { id: outY; property: "y"; to: -r.rise; duration: Motion.ms(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+        NumberAnimation { id: outOp; property: "opacity"; to: 0; duration: Motion.fade(130); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         SequentialAnimation {
             PauseAnimation { duration: Motion.ms(50) }
             ParallelAnimation {
-                NumberAnimation { id: inY; property: "y"; from: r.rise; to: 0; duration: Motion.ms(240); easing.type: Easing.OutCubic }
-                NumberAnimation { id: inOp; property: "opacity"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Easing.OutQuad }
+                NumberAnimation { id: inY; property: "y"; from: r.rise; to: 0; duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                NumberAnimation { id: inOp; property: "opacity"; from: 0; to: 1; duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             }
         }
     }

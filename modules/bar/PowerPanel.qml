@@ -45,6 +45,7 @@ PanelColumn {
                 anchors.centerIn: parent
                 font.family: Theme.font
                 font.pixelSize: Theme.title
+                font.letterSpacing: Theme.track(Theme.title)
                 font.weight: Font.Medium
                 color: Theme.tone("action")
                 text: (Demo.on ? DemoData.user : Session.user).charAt(0).toUpperCase()
@@ -55,6 +56,7 @@ PanelColumn {
             Text {
                 font.family: Theme.font
                 font.pixelSize: Theme.title
+                font.letterSpacing: Theme.track(Theme.title)
                 font.weight: Font.Medium
                 color: Theme.text
                 text: Demo.on ? DemoData.user + "@" + DemoData.host : Session.user + (Session.host ? "@" + Session.host : "")
@@ -81,9 +83,9 @@ PanelColumn {
                     color: act.armed ? Theme.tone("error")
                         : Qt.alpha(Theme.text, ma.pressed ? 0.16 : ma.containsMouse ? 0.11 : 0.06)
                     scale: ma.pressed ? 0.92 : 1
-                    Behavior on color { ColorAnimation { duration: 160 } }
-                    Behavior on radius { SpringAnimation { spring: 5; damping: 0.35 } }
-                    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+                    Behavior on radius { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.35 } }
+                    Behavior on scale { PressAnimation {} }
                     Icon {
                         anchors.fill: parent
                         name: act.modelData.glyph
@@ -98,6 +100,7 @@ PanelColumn {
                     anchors.topMargin: 6
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
+                    font.letterSpacing: Theme.track(Theme.caption)
                     font.weight: act.armed ? Font.Medium : Font.Medium
                     color: act.armed ? Theme.tone("error") : Theme.subtext
                     text: act.armed ? `Sure? ${root.secs}` : act.modelData.title

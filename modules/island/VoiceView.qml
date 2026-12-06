@@ -88,7 +88,7 @@ Item {
 
     // 0 while listening → 1 once released: the bars gather and the blob takes over
     property real collapse: listening || !active || (asking && phase === "") ? 0 : 1
-    Behavior on collapse { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+    Behavior on collapse { NumberAnimation { duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
 
     Item {
         id: stage
@@ -116,7 +116,7 @@ Item {
                 y: (stage.height - height) / 2
                 color: Theme.tone("action")
                 opacity: (0.35 + 0.65 * taper) * (1 - Math.max(0, root.collapse - 0.55) / 0.45)
-                Behavior on height { enabled: root.listening; NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: root.listening; NumberAnimation { duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             }
         }
 
@@ -128,19 +128,19 @@ Item {
             height: stage.height + 16
             visible: opacity > 0.01
             opacity: Math.min(1, Math.max(0, (root.collapse - 0.35) / 0.4)) * (root.phase === "done" ? 0 : 1)
-            Behavior on opacity { NumberAnimation { duration: root.phase === "done" ? 260 : 120 } }
+            Behavior on opacity { NumberAnimation { duration: root.phase === "done" ? 260 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             fragmentShader: Qt.resolvedUrl("../../shaders/blob.frag.qsb")
             property size size: Qt.size(width, height)
             property real time: 0
             property real merge: Math.min(1, Math.max(0, (root.collapse - 0.3) / 0.7))
             property real energy: root.phase === "thinking" ? 1 : 0
-            Behavior on energy { NumberAnimation { duration: 400 } }
+            Behavior on energy { NumberAnimation { duration: Motion.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             property real pop: root.phase === "done" ? 1 : 0
-            Behavior on pop { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on pop { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             property color fill: Theme.tone("action")
             property color glow: Qt.alpha(Theme.tone("action"), 0.35)
             NumberAnimation on time {
-                running: blob.visible
+                running: (blob.visible) && Motion.moves
                 from: 0; to: 1000; duration: 1000000; loops: Animation.Infinite
             }
         }
@@ -156,18 +156,20 @@ Item {
         elide: Text.ElideLeft // the newest words stay in view
         font.family: Theme.font
         font.pixelSize: Theme.title
+        font.letterSpacing: Theme.track(Theme.title)
         font.weight: Voice.partial ? Font.Medium : Font.Normal
         color: Voice.partial ? Theme.text : Theme.subtext
         textFormat: Text.StyledText
         text: Voice.partial ? root.marked(Voice.partial) : (root.asking ? Voice.question.prompt : root.listening ? "Listening…" : "")
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
     }
     Label {
         anchors.horizontalCenter: parent.horizontalCenter
         y: words.y + words.height + 2
         font.pixelSize: Theme.caption
+        font.letterSpacing: Theme.track(Theme.caption)
         opacity: root.listening || root.asking ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         text: root.phase === "transcribing" ? "Catching the last words…" : root.phase === "thinking" ? "Working out what to do…" : ""
     }
 
@@ -188,7 +190,7 @@ Item {
                 width: chipText.implicitWidth + 24
                 radius: 14
                 color: chipHover.hovered ? Qt.alpha(Theme.tone("action"), 0.3) : Qt.alpha(Theme.text, 0.08)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 Text {
                     id: chipText
                     anchors.centerIn: parent

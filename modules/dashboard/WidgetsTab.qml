@@ -19,7 +19,7 @@ Item {
         anchors.centerIn: parent
         spacing: 10
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "widgets"; size: 36; color: Theme.subtext }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; text: "No widgets yet"; font.pixelSize: Theme.title; color: Theme.text }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; text: "No widgets yet"; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); color: Theme.text }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Keep an eye on a server, a build or a number"; font.pixelSize: Theme.small; color: Theme.subtext }
         Action { anchors.horizontalCenter: parent.horizontalCenter; text: "Make one"; glyph: "add"; accent: true; onHit: SettingsApp.show("widgets") }
     }
@@ -76,6 +76,7 @@ Item {
                             elide: Text.ElideRight
                             text: card.modelData.label
                             font.pixelSize: Theme.small
+                            font.letterSpacing: Theme.track(Theme.small)
                             color: Theme.subtext
                         }
                         Icon { id: pin; visible: card.modelData.pinned; anchors.verticalCenter: parent.verticalCenter; name: "keep"; size: 14; color: Theme.subtext }
@@ -86,6 +87,7 @@ Item {
                         rise: 10
                         font.family: Theme.font
                         font.pixelSize: Theme.heading
+                        font.letterSpacing: Theme.track(Theme.heading)
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                         color: card.modelData.tone ? card.tone : Theme.text
@@ -105,6 +107,7 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 10
                         font.pixelSize: Theme.tiny
+                        font.letterSpacing: Theme.track(Theme.tiny)
                         color: Qt.alpha(Theme.subtext, 0.8)
                         text: card.modelData.at ? "every " + (card.modelData.every < 60 ? card.modelData.every + " s" : Math.round(card.modelData.every / 60) + " min") : "checking…"
                     }

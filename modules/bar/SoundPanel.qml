@@ -30,7 +30,7 @@ PanelColumn {
             anchors.verticalCenter: parent.verticalCenter
             width: 30; height: 30; radius: 15
             color: Qt.alpha(lv.muted ? Theme.neutral : Theme.tone("action"), muteMa.containsMouse ? 0.24 : 0.13)
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             Icon { anchors.fill: parent; name: lv.glyph; ref: "volume_up"; size: 17; fill: 1; color: lv.muted ? Theme.neutral : Theme.tone("action") }
             MouseArea { id: muteMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lv.muteClicked() }
         }
@@ -47,6 +47,7 @@ PanelColumn {
             width: 34
             horizontalAlignment: Text.AlignRight
             font.pixelSize: Theme.caption
+            font.letterSpacing: Theme.track(Theme.caption)
             font.features: { "tnum": 1 }
             color: Theme.text
             text: lv.muted ? "off" : Math.round(lv.value * 100) + "%"
@@ -56,6 +57,7 @@ PanelColumn {
         x: 4
         topPadding: 6
         font.pixelSize: Theme.caption
+        font.letterSpacing: Theme.track(Theme.caption)
         font.weight: Font.Medium
     }
 
@@ -135,6 +137,7 @@ PanelColumn {
                         elide: Text.ElideRight
                         font.family: Theme.font
                         font.pixelSize: Theme.small
+                        font.letterSpacing: Theme.track(Theme.small)
                         font.weight: Font.Medium
                         color: Theme.text
                         text: Audio.appName(app.modelData)
@@ -142,6 +145,7 @@ PanelColumn {
                     Label {
                         id: pct
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         font.features: { "tnum": 1 }
                         text: app.modelData.audio?.muted ? "off" : Math.round((app.modelData.audio?.volume ?? 0) * 100) + "%"
                     }

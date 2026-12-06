@@ -384,8 +384,13 @@ Singleton {
     readonly property int whisperPort: 8739
     Process {
         id: whisper
-        command: ["whisper-server", "-m", Paths.models + "/ggml-base.en.bin",
-            "--host", "127.0.0.1", "--port", String(root.whisperPort), "-l", "en"]
+        command: ["whisper-server", "-m", SpeechModels.path,
+            "--host", "127.0.0.1", "--port", String(root.whisperPort), "-l", SpeechModels.lang]
+    }
+    // a different model picked (Settings): stop the server, the next press starts it with that one
+    Connections {
+        target: SpeechModels
+        function onPathChanged(): void { if (!root.active && !Dictation.active) whisper.running = false; }
     }
     Process {
         id: server
@@ -418,7 +423,7 @@ Singleton {
     Process {
         id: helper
         command: [Paths.cmd("bead-dictate"), "--no-type", "--partials",
-            "--server", "http://127.0.0.1:" + root.whisperPort].concat(root.handsFree ? ["--until-silence"] : [])
+            "--server", "http://127.0.0.1:" + root.whisperPort, "--model", SpeechModels.path, "--lang", SpeechModels.lang].concat(root.handsFree ? ["--until-silence"] : [])
         stdinEnabled: true
         property string heard: ""
         stdout: SplitParser {

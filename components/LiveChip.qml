@@ -20,13 +20,13 @@ Rectangle {
     color: hover.hovered ? Qt.alpha(Theme.tone(tone), 0.22) : Qt.alpha(Theme.tone(tone), 0.13)
     opacity: dim ? 0.6 : 1
     clip: true
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
     Rectangle { // time left
         visible: chip.progress >= 0
         width: parent.width * Math.max(0, Math.min(1, chip.progress))
         height: parent.height
         color: Qt.alpha(Theme.tone(chip.tone), 0.14)
-        Behavior on width { NumberAnimation { duration: 150 } }
+        Behavior on width { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
     }
     Row {
         id: chipRow
@@ -39,7 +39,7 @@ Rectangle {
             fill: 1
             color: Theme.tone(chip.tone)
             SequentialAnimation on opacity {
-                running: chip.pulse && chip.visible
+                running: (chip.pulse && chip.visible) && Motion.moves
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }

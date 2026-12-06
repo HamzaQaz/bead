@@ -34,8 +34,8 @@ Item {
     // one for leaving on success (0-1), so everything moves as a sequence ──
     property real enter: 0
     property real leave: 0
-    NumberAnimation on enter { from: 0; to: 1; duration: 1100; running: true }
-    NumberAnimation { id: leaveAnim; target: root; property: "leave"; from: 0; to: 1; duration: 440 }
+    NumberAnimation on enter { from: 0; to: 1; duration: Motion.ms(1100); running: true; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+    NumberAnimation { id: leaveAnim; target: root; property: "leave"; from: 0; to: 1; duration: Motion.ms(440); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
     Component.onCompleted: field.forceActiveFocus()
     Connections {
         target: Lock
@@ -177,7 +177,7 @@ Item {
                         height: probe.implicitHeight
                         clip: true
                         onChChanged: { old = shown; shown = ch; roll.restart(); }
-                        NumberAnimation { id: roll; target: digit; property: "t"; from: 0; to: 1; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                        NumberAnimation { id: roll; target: digit; property: "t"; from: 0; to: 1; duration: Motion.ms(620); easing.type: Easing.OutBack; easing.overshoot: 1.1 }
                         Text { id: probe; visible: false; font: newT.font; text: digit.index === 2 ? ":" : "0" }
                         Text {
                             visible: digit.t < 1
@@ -193,6 +193,7 @@ Item {
                             opacity: Math.min(1, digit.t * 1.5)
                             font.family: Theme.font
                             font.pixelSize: 118
+                            font.letterSpacing: Theme.track(118)
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                             color: Theme.text
@@ -205,6 +206,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 font.family: Theme.font
                 font.pixelSize: Theme.heading
+                font.letterSpacing: Theme.track(Theme.heading)
                 font.weight: Font.Medium
                 color: Qt.alpha(Theme.text, 0.85)
                 text: Qt.formatDate(clock.date, "dddd, d MMMM")
@@ -244,6 +246,7 @@ Item {
                     visible: bigFace.status !== Image.Ready
                     font.family: Theme.font
                     font.pixelSize: 46
+                    font.letterSpacing: Theme.track(46)
                     font.weight: Font.DemiBold
                     color: Theme.tone("action")
                     text: (Demo.on ? "you" : Session.firstName).charAt(0).toUpperCase()
@@ -272,6 +275,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 font.family: Theme.font
                 font.pixelSize: Theme.heading
+                font.letterSpacing: Theme.track(Theme.heading)
                 font.weight: Font.Medium
                 font.features: { "tnum": 1 }
                 color: Qt.alpha(Theme.text, 0.72)
@@ -312,7 +316,7 @@ Item {
                 border.width: 1.5
                 border.color: Lock.st === "error" ? Theme.tone("error")
                     : field.activeFocus ? Qt.alpha(Theme.tone("action"), 0.45) : "transparent"
-                Behavior on border.color { ColorAnimation { duration: 180 } }
+                Behavior on border.color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
 
                 property real shakeX: 0
                 // each key: a tiny breath of the pill
@@ -326,17 +330,17 @@ Item {
                 }
                 SequentialAnimation {
                     id: keyPulse
-                    NumberAnimation { target: pill; property: "scale"; to: 1.018; duration: 70; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: pill; property: "scale"; to: 1; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                    NumberAnimation { target: pill; property: "scale"; to: 1.018; duration: Motion.ms(70); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: pill; property: "scale"; to: 1; duration: Motion.ms(220); easing.type: Easing.OutBack; easing.overshoot: 2 }
                 }
                 transform: Translate { x: pill.shakeX }
                 SequentialAnimation {
                     id: shake
-                    NumberAnimation { target: pill; property: "shakeX"; to: -11; duration: 60; easing.type: Easing.OutSine }
-                    NumberAnimation { target: pill; property: "shakeX"; to: 9; duration: 90; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: pill; property: "shakeX"; to: -5; duration: 80; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: pill; property: "shakeX"; to: 2; duration: 70; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: pill; property: "shakeX"; to: 0; duration: 60; easing.type: Easing.OutSine }
+                    NumberAnimation { target: pill; property: "shakeX"; to: -11; duration: Motion.ms(60); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: pill; property: "shakeX"; to: 9; duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: pill; property: "shakeX"; to: -5; duration: Motion.ms(80); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: pill; property: "shakeX"; to: 2; duration: Motion.ms(70); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: pill; property: "shakeX"; to: 0; duration: Motion.ms(60); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                 }
                 Connections { target: Lock; function onShake() { shake.restart(); } }
 
@@ -352,6 +356,7 @@ Item {
                         visible: face.status !== Image.Ready
                         font.family: Theme.font
                         font.pixelSize: Theme.title
+                        font.letterSpacing: Theme.track(Theme.title)
                         font.weight: Font.Medium
                         color: Theme.tone("action")
                         text: (Demo.on ? "you" : Session.user).charAt(0).toUpperCase()
@@ -374,7 +379,7 @@ Item {
                     Label {
                         anchors.centerIn: parent
                         opacity: !Lock.password || Lock.st === "checking" ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         font.pixelSize: Theme.body
                         text: Lock.st === "checking" ? "Checking…"
                             : Lock.preview && !Lock.locked ? "Preview · Enter or Esc to close" : "Enter password"
@@ -384,7 +389,7 @@ Item {
                     Row {
                         anchors.centerIn: parent
                         opacity: Lock.st === "checking" ? 0 : 1
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         Repeater {
                             model: 18
                             Item {
@@ -393,15 +398,15 @@ Item {
                                 readonly property bool on: index < Lock.password.length
                                 width: on ? 16 : 0
                                 height: 16
-                                Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutQuart } }
+                                Behavior on width { NumberAnimation { duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 9; height: 9; radius: 4.5
                                     color: Theme.text
                                     scale: slot.on ? 1 : 0.2
                                     opacity: slot.on ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutQuart } }
-                                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
+                                    Behavior on scale { NumberAnimation { duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                                    Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                 }
                             }
                         }
@@ -415,7 +420,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 36; height: 36; radius: 18
                     color: Lock.password || Lock.st === "checking" ? Theme.tone("action") : Qt.alpha(Theme.text, 0.08)
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                     Icon {
                         id: goIcon
                         anchors.fill: parent
@@ -424,7 +429,7 @@ Item {
                         size: 19
                         color: Lock.password || Lock.st === "checking" ? Theme.frame : Theme.subtext
                         RotationAnimation on rotation {
-                            running: Lock.st === "checking"
+                            running: (Lock.st === "checking") && Motion.moves
                             loops: Animation.Infinite
                             from: 0; to: 360; duration: 900
                             onRunningChanged: if (!running) goIcon.rotation = 0
@@ -439,7 +444,7 @@ Item {
                 height: 16
                 font.pixelSize: Theme.body
                 opacity: Lock.st === "error" || root.caps ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 color: Lock.st === "error" ? Theme.tone("error") : Theme.tone("warning")
                 text: Lock.st === "error" ? Lock.errorText : "Caps Lock is on"
             }
@@ -454,7 +459,7 @@ Item {
             Icon { anchors.verticalCenter: parent.verticalCenter; name: Weather.icon(Weather.code, Weather.isDay); size: 26; fill: 1; color: Theme.tone("action") }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { font.family: Theme.font; font.pixelSize: Theme.heading; font.weight: Font.Medium; color: Theme.text; text: Math.round(Weather.temp) + "°" }
+                Text { font.family: Theme.font; font.pixelSize: Theme.heading; font.letterSpacing: Theme.track(Theme.heading); font.weight: Font.Medium; color: Theme.text; text: Math.round(Weather.temp) + "°" }
                 Label { font.pixelSize: Theme.small; text: Weather.describe(Weather.code) }
             }
         }
@@ -484,6 +489,7 @@ Item {
                     }
                     Label { // which apps, never what they said
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         text: {
                             const by = {};
                             for (const e of Notifs.entries) { const a = e.appName || "Other"; by[a] = (by[a] ?? 0) + 1; }
@@ -529,6 +535,7 @@ Item {
                     elide: Text.ElideRight
                     font.family: Theme.font
                     font.pixelSize: Theme.title
+                    font.letterSpacing: Theme.track(Theme.title)
                     font.weight: Font.Medium
                     color: Theme.text
                     text: root.player?.trackTitle ?? ""
@@ -550,7 +557,7 @@ Item {
                     radius: parent.radius
                     color: Theme.text
                     width: parent.width * Math.max(0, Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1)))
-                    Behavior on width { NumberAnimation { duration: 900 } }
+                    Behavior on width { NumberAnimation { duration: Motion.ms(900); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 }
                 // MPRIS doesn't push the position: ask for it while playing
                 Timer {

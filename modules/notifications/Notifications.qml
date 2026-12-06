@@ -240,9 +240,9 @@ Scope {
                     height: 7
                     radius: 3.5
                     color: modelData.critical ? Theme.tone("error") : Theme.tone("action")
-                    scale: 0
+                    scale: 0.5
                     Component.onCompleted: scale = 1
-                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 }
             }
         }
@@ -537,8 +537,8 @@ Scope {
                         transform: Translate { id: askShift }
                         ParallelAnimation {
                             id: askSlide
-                            NumberAnimation { target: askShift; property: "x"; from: 28 * askCol.from; to: 0; duration: 320; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: askCol; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: askShift; property: "x"; from: 28 * askCol.from; to: 0; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                            NumberAnimation { target: askCol; property: "opacity"; from: 0; to: 1; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                         }
                         Repeater {
                             model: pill.question?.options ?? []
@@ -553,7 +553,7 @@ Scope {
                                 color: Qt.alpha(Theme.tone("action"), optMa.containsMouse ? 0.22 : ticked ? 0.18 : 0.1)
                                 border.width: ticked ? 1 : 0
                                 border.color: Qt.alpha(Theme.tone("action"), 0.6)
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                                 Icon {
                                     id: tick
                                     visible: pill.multi
@@ -590,6 +590,7 @@ Scope {
                                         elide: Text.ElideRight
                                         font.family: Theme.font
                                         font.pixelSize: Theme.small
+                                        font.letterSpacing: Theme.track(Theme.small)
                                         color: Theme.subtext
                                         text: opt.modelData.description ?? ""
                                     }
@@ -612,7 +613,7 @@ Scope {
                             color: Qt.alpha(Theme.text, pill.typing ? 0.08 : typeMa.containsMouse ? 0.08 : 0.04)
                             border.width: pill.typing ? 1 : 0
                             border.color: Qt.alpha(Theme.tone("action"), 0.6)
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             Text {
                                 visible: !pill.typing
                                 anchors.left: parent.left; anchors.leftMargin: 12
@@ -665,7 +666,7 @@ Scope {
                                     anchors.centerIn: parent
                                     spacing: 5
                                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "terminal"; size: 15; color: Theme.text }
-                                    Text { id: openLbl; anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: Theme.text; text: pill.spec?.open ?? "" }
+                                    Text { id: openLbl; anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.text; text: pill.spec?.open ?? "" }
                                 }
                                 MouseArea { id: openMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.dismiss("clicked") }
                             }
@@ -680,6 +681,7 @@ Scope {
                                     anchors.centerIn: parent
                                     font.family: Theme.font
                                     font.pixelSize: Theme.small
+                                    font.letterSpacing: Theme.track(Theme.small)
                                     font.weight: Font.Medium
                                     color: Theme.text
                                     text: "Back"
@@ -698,6 +700,7 @@ Scope {
                                     anchors.centerIn: parent
                                     font.family: Theme.font
                                     font.pixelSize: Theme.small
+                                    font.letterSpacing: Theme.track(Theme.small)
                                     font.weight: Font.Medium
                                     color: Theme.tone("action")
                                     text: pill.step + 1 < pill.questions.length ? "Next" : "Send"

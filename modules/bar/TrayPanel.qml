@@ -18,7 +18,7 @@ PanelColumn {
     PanelHeader {
         icon: "apps"
         title: "Tray"
-        Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; text: "pin to keep in the bar" }
+        Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: "pin to keep in the bar" }
     }
 
     Label {
@@ -51,7 +51,7 @@ PanelColumn {
                 width: 26; height: 26; radius: 13
                 color: row.pinned ? Qt.alpha(Theme.tone("action"), pinMa.containsMouse ? 0.3 : 0.18)
                     : Qt.alpha(Theme.text, pinMa.containsMouse ? 0.1 : 0)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 Icon {
                     anchors.centerIn: parent
                     name: "keep"
@@ -59,7 +59,7 @@ PanelColumn {
                     fill: row.pinned ? 1 : 0
                     rotation: row.pinned ? 0 : 45
                     color: row.pinned ? Theme.tone("action") : Theme.subtext
-                    Behavior on rotation { SpringAnimation { spring: 5; damping: 0.3 } }
+                    Behavior on rotation { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.3 } }
                 }
                 MouseArea { id: pinMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: TrayPins.toggle(row.modelData.id) }
             }

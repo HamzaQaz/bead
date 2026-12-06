@@ -5,6 +5,7 @@ import Quickshell
 import qs.modules.background
 import qs.modules.bar
 import qs.modules.island
+import qs.modules.focus
 import qs.modules.lock
 import qs.modules.mixer
 import qs.modules.store
@@ -23,6 +24,7 @@ ShellRoot {
     Bar {}
     Island {}
     LockScreen {}
+    FocusScreen {}   // a focus session's screen (services/Pomodoro.qml)
     Background {}
     Welcome {}
     // the Settings window, made when it opens (services/SettingsApp.qml)

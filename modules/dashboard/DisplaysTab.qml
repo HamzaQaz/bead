@@ -24,7 +24,7 @@ Item {
     component Setting: Row {
         property alias text: lbl.text
         spacing: 10
-        Label { id: lbl; width: 62; font.pixelSize: Theme.caption; anchors.verticalCenter: parent.verticalCenter }
+        Label { id: lbl; width: 62; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); anchors.verticalCenter: parent.verticalCenter }
     }
 
     // ── the map ──
@@ -66,8 +66,8 @@ Item {
                     border.width: picked ? 2 : 1
                     border.color: picked ? Theme.tone("action") : Qt.alpha(Theme.text, 0.15)
                     z: drag.pressed ? 2 : 1
-                    Behavior on x { enabled: !drag.pressed; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                    Behavior on y { enabled: !drag.pressed; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on x { enabled: !drag.pressed; NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                    Behavior on y { enabled: !drag.pressed; NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
                     Column {
                         anchors.centerIn: parent
@@ -80,7 +80,7 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            font.family: Theme.font; font.pixelSize: Theme.tiny
+                            font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny)
                             color: Theme.subtext
                             text: mon.modelData.width + "×" + mon.modelData.height + " · " + Math.round(mon.modelData.refreshRate) + " Hz"
                         }
@@ -127,7 +127,7 @@ Item {
                 Text {
                     width: side.width - 36
                     elide: Text.ElideRight
-                    font.family: Theme.font; font.pixelSize: Theme.caption
+                    font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
                     color: Theme.subtext
                     text: Demo.on ? DemoData.monitor : [root.sel?.make, root.sel?.model].filter(Boolean).join(" ")
                 }
@@ -170,7 +170,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    font.family: Theme.font; font.pixelSize: Theme.small
+                    font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                     color: Theme.tone("warning")
                     text: "Keep these settings? Going back in " + Displays.left + " s."
                 }
@@ -184,7 +184,7 @@ Item {
                 visible: !!Displays.error
                 width: parent.width
                 wrapMode: Text.Wrap
-                font.family: Theme.font; font.pixelSize: Theme.caption
+                font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
                 color: Theme.tone("error")
                 text: "Hyprland said: " + Displays.error
             }
@@ -193,7 +193,7 @@ Item {
                 visible: !Displays.trying
                 width: parent.width
                 wrapMode: Text.Wrap
-                font.family: Theme.font; font.pixelSize: Theme.caption
+                font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
                 color: Theme.subtext
                 text: Displays.hooked ? "Kept changes are saved in ~/.config/hypr/bead-monitors.lua and load with Hyprland."
                     : "Kept changes go in ~/.config/hypr/bead-monitors.lua. To load them at start, add one line at the end of your Hyprland config:"

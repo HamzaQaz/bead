@@ -97,7 +97,7 @@ PanelColumn {
                 size: 17
                 color: root.bt?.discovering ? Theme.tone("action") : Theme.subtext
                 RotationAnimation on rotation {
-                    running: !!root.bt?.discovering
+                    running: (!!root.bt?.discovering) && Motion.moves
                     loops: Animation.Infinite
                     from: 0; to: 360; duration: 1400
                     onRunningChanged: if (!running) scanIcon.rotation = 0

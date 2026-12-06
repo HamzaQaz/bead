@@ -57,9 +57,9 @@ Item {
                 radius: 16
                 color: main ? Qt.alpha(Theme.tone("action"), ma.pressed ? 0.3 : ma.containsMouse ? 0.24 : 0.18)
                     : Qt.alpha(Theme.text, ma.pressed ? 0.12 : ma.containsMouse ? 0.08 : 0.045)
-                Behavior on color { ColorAnimation { duration: 120 } }
-                scale: ma.pressed ? 0.96 : 1
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+                scale: ma.pressed ? 0.97 : 1
+                Behavior on scale { PressAnimation {} }
                 Column {
                     anchors.centerIn: parent
                     width: parent.width - 16
@@ -69,7 +69,7 @@ Item {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        font.family: Theme.font; font.pixelSize: Theme.small; font.weight: tile.main ? Font.Medium : Font.Medium
+                        font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: tile.main ? Font.Medium : Font.Medium
                         color: Theme.text
                         text: tile.modelData.t
                     }

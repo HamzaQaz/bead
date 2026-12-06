@@ -20,13 +20,14 @@ Item {
         height: area.containsMouse || area.pressed ? 8 : 6
         radius: height / 2
         color: Qt.alpha(s.tone, 0.16)
-        Behavior on height { NumberAnimation { duration: 150 } }
+        Behavior on height { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         Rectangle {
             height: parent.height
             radius: height / 2
             width: Math.max(height, parent.width * Math.max(0, Math.min(1, s.value)))
             color: s.tone
-            Behavior on width { SpringAnimation { spring: area.pressed ? 9 : 4.5; damping: area.pressed ? 0.45 : 0.3; epsilon: 0.2 } }
+            // follows your pointer exactly while dragging; settles otherwise
+            Behavior on width { enabled: !area.pressed; NumberAnimation { duration: Motion.quick; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
     }
     MouseArea {

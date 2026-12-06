@@ -151,7 +151,7 @@ Scope {
         signal clicked()
         width: 30; height: 30; radius: 15
         color: Qt.alpha(Theme.text, active ? 0.16 : ma.containsMouse ? 0.10 : 0.05)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Glyph { anchors.centerIn: parent; size: 15; path: rb.icon; tone: rb.active ? Theme.tone("action") : Theme.subtext }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
     }
@@ -260,6 +260,7 @@ Scope {
                     Text {
                         font.family: Theme.font
                         font.pixelSize: Theme.title
+                        font.letterSpacing: Theme.track(Theme.title)
                         font.weight: Font.Medium
                         color: Theme.text
                         text: "Notifications"
@@ -269,6 +270,7 @@ Scope {
                         visible: Notifs.entries.length > 0
                         font.family: Theme.font
                         font.pixelSize: Theme.small
+                        font.letterSpacing: Theme.track(Theme.small)
                         font.features: { "tnum": 1 }
                         color: Theme.subtext
                         text: Notifs.entries.length
@@ -296,6 +298,7 @@ Scope {
                     visible: Notifs.dnd
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
+                    font.letterSpacing: Theme.track(Theme.caption)
                     color: Theme.subtext
                     text: "Do not disturb is on"
                 }
@@ -324,18 +327,26 @@ Scope {
                     height: panel.maxH - panel.headerH - 8
                     spacing: 4
                     boundsBehavior: Flickable.StopAtBounds
+                    // its own box only: rows scrolled up out of it used to draw
+                    // over the header (EdgeFade softens this edge instead)
+                    clip: true
+                    // opening it starts at the newest, wherever it was left
+                    Connections {
+                        target: Notifs
+                        function onPanelOpenChanged() { if (Notifs.panelOpen) list.positionViewAtBeginning(); }
+                    }
                     model: ScriptModel { values: root.rows; objectProp: "key" }
 
                     add: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
-                        NumberAnimation { property: "x"; from: 24; to: 0; duration: 380; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { property: "x"; from: 16; to: 0; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                     remove: Transition {
-                        NumberAnimation { property: "opacity"; to: 0; duration: 180 }
-                        NumberAnimation { property: "x"; to: 40; duration: 220; easing.type: Easing.InCubic }
+                        NumberAnimation { property: "opacity"; to: 0; duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { property: "x"; to: 40; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                     displaced: Transition {
-                        NumberAnimation { property: "y"; duration: 320; easing.type: Easing.InOutCubic }
+                        NumberAnimation { property: "y"; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                     }
 
                     delegate: Item {
@@ -364,14 +375,22 @@ Scope {
                             onTranslationChanged: item.swipe = Math.max(-20, translation.x * (translation.x < 0 ? 0.25 : 1))
                             onActiveChanged: {
                                 if (active) return;
-                                const far = item.swipe > item.width * 0.35 || (item.swipe > 40 && centroid.velocity.x > 600);
-                                if (far) { flyOut.from = item.swipe; flyOut.restart(); }
+                                const v = centroid.velocity.x;   // px a second
+                                const far = item.swipe > item.width * 0.35 || (item.swipe > 20 && v > 110);
+                                if (far) {
+                                    // carries on at the speed it was flung: an ease-out
+                                    // starts at twice its average speed
+                                    const dist = item.width + 40 - item.swipe;
+                                    flyOut.duration = Math.max(Motion.ms(120), Math.min(Motion.ms(240), v > 0 ? 2 * dist / v * 1000 : 220));
+                                    flyOut.from = item.swipe;
+                                    flyOut.restart();
+                                }
                                 else item.swipe = 0;
                             }
                         }
                         NumberAnimation {
                             id: flyOut
-                            target: item; property: "swipe"; to: item.width + 40; duration: 180; easing.type: Easing.InCubic
+                            target: item; property: "swipe"; to: item.width + 40; duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out
                             onFinished: item.dismiss()
                         }
                         // clear all: each one flies out a beat after the one above
@@ -383,7 +402,7 @@ Scope {
                         SequentialAnimation {
                             id: cascade
                             PauseAnimation { duration: Math.max(0, Math.min(260, item.index * 35)) }
-                            NumberAnimation { target: item; property: "fly"; to: item.width + 40; duration: 220; easing.type: Easing.InBack; easing.overshoot: 1.2 }
+                            NumberAnimation { target: item; property: "fly"; to: item.width + 40; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                         }
                         width: list.width
                         height: type === "section" ? 30 : type === "group" ? 36 : row.height + (row.stacked ? 6 : 0)
@@ -396,6 +415,7 @@ Scope {
                         anchors.bottomMargin: 6
                         font.family: Theme.font
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         font.weight: Font.Medium
                         color: Theme.subtext
                         text: item.modelData.title ?? ""
@@ -416,7 +436,7 @@ Scope {
                             anchors.fill: parent
                             radius: 12
                             color: Qt.alpha(Theme.text, groupArea.containsMouse ? 0.05 : 0)
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         }
                         Image {
                             id: gIcon
@@ -437,7 +457,7 @@ Scope {
                             color: Qt.alpha(root.hueOf(item.modelData.first), 0.25)
                             Text {
                                 anchors.centerIn: parent
-                                font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium
+                                font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium
                                 color: root.hueOf(item.modelData.first)
                                 text: item.type === "group" ? root.initialOf(item.modelData.first) : ""
                             }
@@ -465,6 +485,7 @@ Scope {
                                     anchors.centerIn: parent
                                     font.family: Theme.font
                                     font.pixelSize: Theme.caption
+                                    font.letterSpacing: Theme.track(Theme.caption)
                                     font.weight: Font.Medium
                                     font.features: { "tnum": 1 }
                                     color: Theme.tone("action")
@@ -481,6 +502,7 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 font.family: Theme.font
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 color: Theme.subtext
                                 text: item.modelData.open ? "Show less" : "Show all"
                             }
@@ -490,7 +512,7 @@ Scope {
                                 path: root.chevronIcon
                                 tone: Theme.subtext
                                 rotation: item.modelData.open ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on rotation { NumberAnimation { duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             }
                             Rectangle { // clear the group
                                 width: 24; height: 24; radius: 12
@@ -539,7 +561,7 @@ Scope {
                         height: body.implicitHeight + 20
                         radius: 14
                         color: rowArea.containsMouse ? Qt.tint(Theme.frame, Qt.alpha(Theme.text, 0.06)) : row.stacked ? Qt.tint(Theme.frame, Qt.alpha(Theme.text, 0.03)) : "transparent"
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
 
                         MouseArea {
                             id: rowArea
@@ -588,6 +610,7 @@ Scope {
                                 elide: Text.ElideRight
                                 font.family: Theme.font
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 color: Theme.subtext
                                 text: row.grouped ? root.ago(row.modelData.time) : (row.modelData.appName || "Notification") + "  ·  " + root.ago(row.modelData.time)
                             }
@@ -608,6 +631,7 @@ Scope {
                                 elide: Text.ElideRight
                                 font.family: Theme.font
                                 font.pixelSize: Theme.small
+                                font.letterSpacing: Theme.track(Theme.small)
                                 lineHeight: 17
                                 lineHeightMode: Text.FixedHeight
                                 color: Theme.subtext
@@ -622,7 +646,7 @@ Scope {
                                 Icon { anchors.verticalCenter: parent.verticalCenter; name: "snooze"; size: 13; color: Theme.tone("action") }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                                    font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                                     color: Theme.tone("action")
                                     text: parent.until > 0 ? Snooze.label(parent.until, Date.now()) : ""
                                 }
@@ -650,6 +674,7 @@ Scope {
                                             elide: Text.ElideRight
                                             font.family: Theme.font
                                             font.pixelSize: Theme.caption
+                                            font.letterSpacing: Theme.track(Theme.caption)
                                             font.weight: Font.Medium
                                             color: Theme.tone("action")
                                             text: chip.modelData.label
@@ -720,7 +745,7 @@ Scope {
                             y: 10
                             width: 24; height: 24; radius: 12
                             opacity: rowArea.containsMouse || xArea.containsMouse ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on opacity { NumberAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             color: Qt.alpha(Theme.text, xArea.containsMouse ? 0.14 : 0.07)
                             Glyph { anchors.centerIn: parent; size: 12; path: root.xIcon; tone: Theme.subtext }
                             MouseArea {
@@ -734,6 +759,7 @@ Scope {
                     }
                     }
                 }
+                EdgeFade { target: list; size: 12 }   // just under the header: a deep fade reads as a gap
             }
         }
     }

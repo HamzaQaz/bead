@@ -105,11 +105,11 @@ Item {
         }
         x: at.x - 4; y: at.y - 4
         width: at.width + 8; height: at.height + 8
-        Behavior on x { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
-        Behavior on y { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
-        Behavior on width { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
-        Behavior on height { SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on x { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
+        Behavior on y { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
+        Behavior on width { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
+        Behavior on height { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         // it follows its control while things settle (a tab sliding in, a list reflowing)
         Timer { interval: 120; repeat: true; running: ring.visible; onTriggered: ring.place() }
     }
@@ -148,7 +148,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 30; height: 30; radius: 15
             color: Qt.alpha(qs.tone, iconMa.containsMouse ? 0.22 : 0.12)
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             Icon { anchors.centerIn: parent; name: qs.icon; size: 17; fill: 1; color: qs.tone }
             MouseArea { id: iconMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: qs.iconClicked() }
         }
@@ -162,13 +162,13 @@ Item {
                 height: area.containsMouse || area.pressed ? 8 : 6
                 radius: height / 2
                 color: Qt.alpha(qs.tone, 0.16)
-                Behavior on height { NumberAnimation { duration: 150 } }
+                Behavior on height { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 Rectangle {
                     height: parent.height
                     radius: height / 2
                     width: Math.max(height, parent.width * Math.max(0, Math.min(1, qs.value)))
                     color: qs.tone
-                    Behavior on width { SpringAnimation { spring: area.pressed ? 9 : 4.5; damping: area.pressed ? 0.45 : 0.28; epsilon: 0.2 } }
+                    Behavior on width { enabled: Motion.moves; SpringAnimation { spring: area.pressed ? 9 : 4.5; damping: area.pressed ? 0.45 : 0.28; epsilon: 0.2 } }
                 }
             }
             MouseArea {
@@ -186,6 +186,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 26
             font.pixelSize: Theme.caption
+            font.letterSpacing: Theme.track(Theme.caption)
             font.weight: Font.Medium
             font.features: { "tnum": 1 }
             color: Theme.text
@@ -232,15 +233,13 @@ Item {
         width: tabRow.width
         height: 38
 
-        Rectangle { // the highlight pill springs to the current tab
+        Rectangle { // the highlight pill: on the current tab at once (Tab / arrows switch it)
             readonly property Item target: tabRow.children[root.tab] ?? null
             x: target?.x ?? 0
             width: target?.width ?? 0
             height: parent.height
             radius: height / 2
             color: Qt.alpha(Theme.text, 0.09)
-            Behavior on x { SpringAnimation { spring: 4; damping: 0.32; epsilon: 0.2 } }
-            Behavior on width { SpringAnimation { spring: 4; damping: 0.32; epsilon: 0.2 } }
         }
 
         Row {
@@ -263,14 +262,14 @@ Item {
                         id: tbRow
                         anchors.centerIn: parent
                         spacing: tb.current ? 7 : 0
-                        Behavior on spacing { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on spacing { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             name: tb.modelData.icon
                             size: 19
                             fill: tb.current ? 1 : 0
                             color: tb.current ? Theme.text : Theme.subtext
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         }
                         Text {
                             id: tbName
@@ -283,8 +282,8 @@ Item {
                             clip: true
                             width: tb.current ? implicitWidth : 0
                             opacity: tb.current ? 1 : 0
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Behavior on width { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                            Behavior on opacity { NumberAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         }
                     }
                     MouseArea {
@@ -329,7 +328,7 @@ Item {
                 swap.restart();
             }
         }
-        NumberAnimation { id: swap; target: pages; property: "t"; from: 0; to: 1; duration: 520; easing.type: Easing.OutQuint }
+        NumberAnimation { id: swap; target: pages; property: "t"; from: 0; to: 1; duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
 
         component Page: Item {
             property int index: 0
@@ -394,10 +393,11 @@ Item {
         y: root.height - 17
         font.family: Theme.font
         font.pixelSize: Theme.tiny
+        font.letterSpacing: Theme.track(Theme.tiny)
         color: Qt.alpha(Theme.text, 0.45)
         opacity: root.keys ? 1 : 0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         text: {
             const c = root.cur;
             return Nav.hints(c ? { press: typeof c.focusPress === "function", adjust: typeof c.focusAdjust === "function", calendar: !!c.focusCalendar } : null, root.tabs.length);

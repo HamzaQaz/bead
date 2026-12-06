@@ -31,8 +31,8 @@ PanelColumn {
         radius: 16
         color: on ? tile.tone : Qt.alpha(Theme.text, tma.pressed ? 0.15 : tma.containsMouse ? 0.1 : 0.055)
         scale: tma.pressed ? 0.95 : 1
-        Behavior on color { ColorAnimation { duration: 160 } }
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+        Behavior on scale { PressAnimation {} }
         Column {
             anchors.centerIn: parent
             spacing: 4
@@ -48,6 +48,7 @@ PanelColumn {
                 anchors.horizontalCenter: parent.horizontalCenter
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 font.weight: Font.Medium
                 color: tile.on ? Theme.frame : Theme.subtext
                 text: tile.label
@@ -69,8 +70,8 @@ PanelColumn {
         radius: 17
         color: on ? Theme.tone("action") : Qt.alpha(Theme.text, cma.pressed ? 0.15 : cma.containsMouse ? 0.1 : 0.055)
         scale: cma.pressed ? 0.94 : 1
-        Behavior on color { ColorAnimation { duration: 160 } }
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+        Behavior on scale { PressAnimation {} }
         Row {
             anchors.centerIn: parent
             spacing: 5
@@ -85,6 +86,7 @@ PanelColumn {
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 font.weight: Font.Medium
                 color: chip.on ? Theme.frame : Theme.subtext
                 text: chip.label
@@ -101,7 +103,7 @@ PanelColumn {
             visible: root.kind === "video" && !Recorder.recording
             width: 30; height: 30; radius: 15
             color: Capture.withSound ? Qt.alpha(Theme.tone("action"), 0.2) : Qt.alpha(Theme.text, sma.containsMouse ? 0.1 : 0.055)
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             Icon {
                 anchors.centerIn: parent
                 name: Capture.withSound ? "volume_up" : "volume_off"
@@ -143,7 +145,7 @@ PanelColumn {
             height: parent.height - 6
             radius: height / 2
             color: Theme.tone("action")
-            Behavior on x { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.2 } }
+            Behavior on x { enabled: Motion.moves; SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.2 } }
         }
         Row {
             x: 3
@@ -166,15 +168,16 @@ PanelColumn {
                             size: 15
                             fill: kb.on ? 1 : 0
                             color: kb.on ? Theme.frame : Theme.subtext
-                            Behavior on color { ColorAnimation { duration: 160 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             font.family: Theme.font
                             font.pixelSize: Theme.small
+                            font.letterSpacing: Theme.track(Theme.small)
                             font.weight: Font.Medium
                             color: kb.on ? Theme.frame : Theme.subtext
-                            Behavior on color { ColorAnimation { duration: 160 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             text: kb.modelData.t
                         }
                     }
@@ -271,7 +274,7 @@ PanelColumn {
         width: root.width; height: 16
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
             color: Theme.subtext
             text: "Focus"
         }
@@ -280,7 +283,7 @@ PanelColumn {
             width: parent.width - 60
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideRight
-            font.family: Theme.font; font.pixelSize: Theme.caption
+            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
             color: Focus.mode ? Theme.tone("action") : Theme.subtext
             text: !Focus.mode ? "Off"
                 : Focus.reason === "schedule" ? Focus.mode.name + " · on its schedule"

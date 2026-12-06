@@ -74,7 +74,7 @@ Item {
     height: (pillH + Math.max(0, bodyHt.value) + gap) * (calm ? presence : Math.max(0, Math.min(1, enter.value)))
     // how much room we take in a stack: eases in/out without overshoot
     property real presence: 0
-    Behavior on presence { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+    Behavior on presence { NumberAnimation { duration: Motion.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
     // keep painting beyond our (shrinking) height while leaving
     clip: false
 
@@ -109,7 +109,7 @@ Item {
     property bool outgoing: false
     property real outFrom: 1
     property real out: 0
-    NumberAnimation on out { id: outAnim; running: false; from: 0; to: 1; duration: 440; easing.type: Easing.InOutCubic }
+    NumberAnimation on out { id: outAnim; running: false; from: 0; to: 1; duration: Motion.ms(440); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
     // how far in it is: 1 = fully out of the wall
     readonly property real shown: outgoing ? outFrom * (1 - out) : enter.value
     onOutChanged: maybeFinish()
@@ -276,14 +276,19 @@ Item {
                 property real dx: 0
                 onActiveTranslationChanged: { dx = activeTranslation.x; toast.swipeX = root.edge ? Math.max(-12, dx) : Math.max(-24, Math.min(24, dx)); }
                 onActiveChanged: if (!active) {
-                    if (root.edge ? dx > 40 : Math.abs(dx) > 30) root.dismiss("dismissed");
-                    toast.swipeX = 0;
+                    // far enough, or flicked (over 0.11 px/ms, Sonner's): gone
+                    const v = centroid.velocity.x;
+                    const flick = Math.abs(v) > 110 && Math.abs(dx) > 6 && (!root.edge || v > 0);
+                    if (flick || (root.edge ? dx > 40 : Math.abs(dx) > 30)) root.dismiss("dismissed");
+                    // else it's thrown back: from where it is, at the speed it had
+                    swipeBack.fling(toast.swipeX, Math.max(-800, Math.min(800, v)));
                     dx = 0;
                 }
             }
         }
         property real swipeX: 0
-        Behavior on swipeX { enabled: !drag.active; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Spring { id: swipeBack; to: 0; duration: Motion.dur * 0.6 }
+        Connections { target: swipeBack; function onValueChanged() { if (!drag.active) toast.swipeX = swipeBack.value; } }
         transform: Translate { x: root.edge ? 0 : toast.swipeX }
 
         // header: badge + title, cross-fading with blur on change
@@ -307,7 +312,7 @@ Item {
                     width: 16; height: 16
                     preferredRendererType: Shape.CurveRenderer
                     RotationAnimation on rotation {
-                        running: hi.kind === "loading"
+                        running: (hi.kind === "loading") && Motion.moves
                         loops: Animation.Infinite
                         from: 0; to: 360; duration: 1000
                         onRunningChanged: if (!running) glyph.rotation = 0
@@ -399,13 +404,13 @@ Item {
             }
             ParallelAnimation {
                 id: headerOut
-                NumberAnimation { target: headerPrev; property: "opacity"; from: 1; to: 0; duration: Motion.dur * 0.7; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: prevBlur; property: "value"; from: 0; to: 0.5; duration: Motion.dur * 0.7; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: headerPrev; property: "opacity"; from: 1; to: 0; duration: Motion.dur * 0.7; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                NumberAnimation { target: prevBlur; property: "value"; from: 0; to: 0.5; duration: Motion.dur * 0.7; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
             }
             ParallelAnimation {
                 id: headerIn
-                NumberAnimation { target: headerCurrent; property: "opacity"; from: 0; to: 1; duration: Motion.dur; easing.type: Easing.OutCubic }
-                NumberAnimation { target: curBlur; property: "value"; from: 0.5; to: 0; duration: Motion.dur; easing.type: Easing.OutCubic }
+                NumberAnimation { target: headerCurrent; property: "opacity"; from: 0; to: 1; duration: Motion.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                NumberAnimation { target: curBlur; property: "value"; from: 0.5; to: 0; duration: Motion.dur; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             }
         }
 
@@ -418,7 +423,7 @@ Item {
             z: 2
             width: 24; height: 24; radius: 12
             color: Qt.alpha(Theme.text, xMa.containsMouse ? 0.16 : 0.08)
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
             HoverHandler { id: xHover; onHoveredChanged: root.syncHover() }
             Icon { anchors.centerIn: parent; name: "close"; size: 15; color: xMa.containsMouse ? Theme.text : Theme.subtext }
             MouseArea {
@@ -455,7 +460,7 @@ Item {
             SequentialAnimation {
                 id: contentFade
                 PauseAnimation { id: contentPause }
-                NumberAnimation { id: contentOpacity; target: content; property: "opacity"; easing.type: Easing.InOutQuad }
+                NumberAnimation { id: contentOpacity; target: content; property: "opacity"; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
             }
 
             Text {
@@ -491,7 +496,7 @@ Item {
                         height: root.wideButtons ? 32 : 28
                         radius: 14
                         color: Qt.alpha(tone, ma.containsMouse ? 0.25 : 0.15)
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         Text {
                             id: lbl
                             anchors.centerIn: parent
@@ -499,6 +504,7 @@ Item {
                             elide: Text.ElideRight
                             font.family: Theme.font
                             font.pixelSize: Theme.small
+                            font.letterSpacing: Theme.track(Theme.small)
                             font.weight: Font.Medium
                             color: btn.tone
                             text: btn.modelData.label

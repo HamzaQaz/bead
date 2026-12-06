@@ -22,7 +22,7 @@ FloatingWindow {
     onVisibleChanged: if (!visible) AudioFx.open = false
 
     component Head: Text {
-        font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+        font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
         color: Theme.subtext
     }
     component Line: Text {
@@ -31,7 +31,7 @@ FloatingWindow {
         elide: Text.ElideRight
     }
     component Hint: Text {
-        font.family: Theme.font; font.pixelSize: Theme.caption
+        font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
         color: Theme.subtext
         wrapMode: Text.Wrap
     }
@@ -52,7 +52,7 @@ FloatingWindow {
             anchors.fill: parent
             radius: 12
             color: st.lit ? Qt.alpha(Theme.tone("action"), 0.12) : pickMa.containsMouse && st.pickable ? Qt.alpha(Theme.text, 0.05) : "transparent"
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         }
         MouseArea { id: pickMa; anchors.fill: parent; hoverEnabled: true; enabled: st.pickable; cursorShape: Qt.PointingHandCursor; onClicked: st.picked() }
         Item {
@@ -91,7 +91,7 @@ FloatingWindow {
                     width: 44
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
-                    font.family: Theme.font; font.pixelSize: Theme.caption; font.features: { "tnum": 1 }
+                    font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.features: { "tnum": 1 }
                     color: Theme.subtext
                     text: st.node?.audio?.muted ? "off" : Math.round((st.node?.audio?.volume ?? 0) * 100) + "%"
                 }
@@ -107,8 +107,8 @@ FloatingWindow {
         signal hit()
         width: chT.implicitWidth + 22; height: 28; radius: 14
         color: on ? Theme.tone("action") : Qt.alpha(Theme.text, chMa.containsMouse ? 0.1 : 0.06)
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Text { id: chT; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: ch.on ? Theme.frame : Theme.text; text: ch.text }
+        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+        Text { id: chT; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: ch.on ? Theme.frame : Theme.text; text: ch.text }
         MouseArea { id: chMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.hit() }
     }
     component Pane: Rectangle {

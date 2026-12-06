@@ -29,7 +29,6 @@ Row {
         height: 118
         readonly property real v: Math.max(0, Math.min(1, level))
         property real shown: v
-        Behavior on shown { SpringAnimation { spring: 3; damping: 0.32; epsilon: 0.001 } }
         readonly property color tone: v > 0.85 ? Theme.tone("error") : Theme.tone("action")
         Item {
             id: arc
@@ -57,6 +56,7 @@ Row {
                 anchors.centerIn: parent
                 font.family: Theme.font
                 font.pixelSize: Theme.heading
+                font.letterSpacing: Theme.track(Theme.heading)
                 font.weight: Font.Medium
                 font.features: { "tnum": 1 }
                 color: Theme.text
@@ -68,7 +68,7 @@ Row {
             y: arc.height - 4
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
                 color: Theme.text
                 text: dial.label
             }
@@ -117,7 +117,7 @@ Row {
                         border.width: key.modelData.hollow ? 1.5 : 0
                         border.color: Qt.alpha(Theme.tone("info"), 0.8)
                     }
-                    Label { text: key.modelData.name; font.pixelSize: Theme.caption }
+                    Label { text: key.modelData.name; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption) }
                     Text {
                         font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
                         font.features: { "tnum": 1 }
@@ -131,6 +131,7 @@ Row {
             anchors.right: parent.right; anchors.rightMargin: 16
             y: 14
             font.pixelSize: Theme.tiny
+            font.letterSpacing: Theme.track(Theme.tiny)
             text: "last 40 s"
         }
 
@@ -148,7 +149,7 @@ Row {
                 target: SysStats
                 function onCpuHistoryChanged(): void { plot.slide = 1; glide.restart(); }
             }
-            NumberAnimation { id: glide; target: plot; property: "slide"; to: 0; duration: 1000; easing.type: Easing.Linear }
+            NumberAnimation { id: glide; target: plot; property: "slide"; to: 0; duration: Motion.ms(1000); easing.type: Easing.Linear }
 
             function xAt(i: int, len: int): real { return width - (len - 1 - i - slide) * step; }
             function points(h: list<real>): string {
@@ -178,6 +179,7 @@ Row {
                 anchors.centerIn: parent
                 visible: SysStats.cpuHistory.length < 3
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 text: "Collecting…"
             }
             Shape {
@@ -239,7 +241,6 @@ Row {
                         radius: 4
                         color: core.v > 0.85 ? Theme.tone("error") : Theme.tone("action")
                         opacity: 0.45 + 0.55 * core.v
-                        Behavior on height { SpringAnimation { spring: 3; damping: 0.4; epsilon: 0.3 } }
                     }
                 }
             }
@@ -265,6 +266,7 @@ Row {
             Label {
                 visible: !Demo.on && SysStats.procs.length === 0
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 text: "Looking…"
             }
             Repeater {
@@ -286,7 +288,6 @@ Row {
                             radius: 6
                             width: Math.max(0, parent.width * Math.min(1, pr.modelData.cpu / 100))
                             color: Qt.alpha(Theme.tone("action"), 0.18)
-                            Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
                         }
                     }
                     Text {
@@ -294,7 +295,7 @@ Row {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 120
                         elide: Text.ElideRight
-                        font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                        font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                         color: Theme.text
                         text: pr.modelData.name
                     }
@@ -302,6 +303,7 @@ Row {
                         anchors.right: cpuT.left; anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         font.pixelSize: Theme.tiny
+                        font.letterSpacing: Theme.track(Theme.tiny)
                         font.features: { "tnum": 1 }
                         text: pr.modelData.memMb >= 1024 ? (pr.modelData.memMb / 1024).toFixed(1) + " GB" : Math.round(pr.modelData.memMb) + " MB"
                     }
@@ -311,7 +313,7 @@ Row {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 36
                         horizontalAlignment: Text.AlignRight
-                        font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                        font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                         font.features: { "tnum": 1 }
                         color: Theme.text
                         text: Math.round(pr.modelData.cpu) + "%"
@@ -342,7 +344,7 @@ Row {
                         Icon { name: net.modelData.icon; size: 14; color: Theme.tone("action"); anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+                            font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
                             font.features: { "tnum": 1 }
                             color: Theme.text
                             text: SysStats.fmtRate(net.modelData.v)

@@ -59,7 +59,7 @@ Scope {
                 running: root.showing
                 from: 0; to: 1
                 duration: root.hold * 0.7
-                easing.type: Easing.OutCubic
+                easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out
             }
             Rectangle {
                 readonly property real d: 96 - 60 * spot.t

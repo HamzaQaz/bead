@@ -8,7 +8,7 @@ build: shaders/goo.frag.qsb shaders/stack.frag.qsb shaders/blob.frag.qsb shaders
 shaders/%.frag.qsb: shaders/%.frag
 	/usr/lib/qt6/bin/qsb --glsl "100es,120,150" --hlsl 50 --msl 12 -o $@ $<
 
-BINS   := bead bead-resume bead-openurl bead-sysupdate bead-pkgcheck bead-appinfo bead-editors bead-discord bead-phone bead-dictate bead-look bead-tint bead-pearl bead-term bead-activity bead-doctor bead-update bead-uninstall
+BINS   := bead bead-resume bead-openurl bead-sysupdate bead-pkgcheck bead-appinfo bead-editors bead-discord bead-phone bead-dictate bead-models bead-look bead-tint bead-pearl bead-term bead-activity bead-doctor bead-update bead-uninstall
 # a user install puts the resume watcher in the user's systemd folder, a package in the system's
 UNITDIR ?= $(if $(filter $(HOME)/.local,$(PREFIX)),$(HOME)/.config/systemd/user,$(PREFIX)/lib/systemd/user)
 
@@ -53,6 +53,7 @@ install-glint: glint
 	install -Dm644 glint/qml/toast.qml $(DESTDIR)$(PREFIX)/share/glint/toast.qml
 	install -Dm644 glint/qml/goo.frag.qsb $(DESTDIR)$(PREFIX)/share/glint/goo.frag.qsb
 	install -Dm755 glint/claude-hook.sh $(DESTDIR)$(PREFIX)/share/glint/claude-hook.sh
+	install -Dm755 glint/claude-install.sh $(DESTDIR)$(PREFIX)/share/glint/claude-install.sh
 	@: "an old install's copy of the hook never updates: link it to this one (strand does the same)"
 	@h=$$HOME/.claude/hooks/claude-toast.sh; \
 	if [ -z "$(DESTDIR)" ] && [ -f "$$h" ] && [ ! -L "$$h" ] && grep -q "Glint bridge" "$$h"; then \
@@ -70,6 +71,7 @@ test:
 	tests/scripts-test.sh
 	python3 tests/discord_test.py
 	python3 tests/phone_test.py
+	python3 tests/models_test.py
 
 # install on a fresh Arch in a throwaway container (podman) and check it
 friend-test:

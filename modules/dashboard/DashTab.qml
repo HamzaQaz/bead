@@ -29,6 +29,7 @@ Row {
         Label {
             text: root.greeting() + (Demo.on ? "" : ", " + Quickshell.env("USER"))
             font.pixelSize: Theme.small
+            font.letterSpacing: Theme.track(Theme.small)
         }
         Item { width: 1; height: 8 }
         RollText {
@@ -105,6 +106,7 @@ Row {
                     width: 30; height: 22
                     horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: Theme.tiny
+                    font.letterSpacing: Theme.track(Theme.tiny)
                     text: modelData
                 }
             }
@@ -137,6 +139,7 @@ Row {
                         anchors.centerIn: parent
                         font.family: Theme.font
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         font.weight: day.modelData.today ? Font.Medium : Font.Normal
                         font.features: { "tnum": 1 }
                         color: day.modelData.today ? Theme.frame : day.modelData.inMonth ? Theme.text : Qt.alpha(Theme.text, 0.25)
@@ -179,7 +182,7 @@ Row {
                         text: media.p?.trackTitle || "Nothing playing"
                     }
                     Label { width: parent.width; elide: Text.ElideRight; text: media.p?.trackArtist ?? "" }
-                    Label { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.tiny; opacity: 0.7; text: media.p?.identity ?? "" }
+                    Label { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); opacity: 0.7; text: media.p?.identity ?? "" }
                 }
             }
             Progress { width: parent.width; player: media.p; visible: (media.p?.length ?? 0) > 0 }
@@ -211,6 +214,7 @@ Row {
                     width: 26
                     horizontalAlignment: Text.AlignRight
                     font.pixelSize: Theme.tiny
+                    font.letterSpacing: Theme.track(Theme.tiny)
                     font.features: { "tnum": 1 }
                     text: Math.round(parent.v * 100) + "%"
                 }

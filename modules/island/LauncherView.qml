@@ -535,8 +535,8 @@ Item {
             visible: width > 1
             clip: true
             color: Qt.alpha(Theme.tone("action"), 0.18)
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+            Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Text {
                 id: chipLabel
                 anchors.centerIn: parent
@@ -558,6 +558,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             font.family: Theme.font
             font.pixelSize: Theme.title
+            font.letterSpacing: Theme.track(Theme.title)
             color: Theme.text
             selectionColor: Qt.alpha(Theme.tone("action"), 0.4)
             clip: true
@@ -608,6 +609,7 @@ Item {
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     font.pixelSize: Theme.title
+                    font.letterSpacing: Theme.track(Theme.title)
                     text: root.acting ? "Pick one, or type a workspace number" : root.modes[root.mode]?.hint ?? "Search apps"
                 }
                 Row {
@@ -626,9 +628,9 @@ Item {
                     }
                     SequentialAnimation {
                         id: tipSwap
-                        NumberAnimation { target: tip; property: "opacity"; to: 0; duration: 180; easing.type: Easing.InQuad }
+                        NumberAnimation { target: tip; property: "opacity"; to: 0; duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                         ScriptAction { script: tip.at++ }
-                        NumberAnimation { target: tip; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: tip; property: "opacity"; to: 1; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                     Key { text: tip.cur[0]; anchors.verticalCenter: parent.verticalCenter }
                     Label { text: tip.cur[1]; font.pixelSize: Theme.body; opacity: 0.6; anchors.verticalCenter: parent.verticalCenter }
@@ -651,7 +653,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         highlightFollowsCurrentItem: false
 
-        Rectangle { // the selection springs between rows
+        Rectangle { // the selection: moves at once (arrow keys, many times a day)
             z: -1
             width: list.width
             height: root.rowH
@@ -659,8 +661,7 @@ Item {
             y: root.current * root.rowH - list.contentY
             visible: root.results.length > 0
             color: root.confirming ? Qt.alpha(Theme.tone("error"), 0.16) : Qt.alpha(Theme.text, 0.08)
-            Behavior on y { SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.2 } }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         }
 
         delegate: Item {
@@ -692,6 +693,7 @@ Item {
                     anchors.centerIn: parent
                     visible: row.modelData.kind === "emoji"
                     font.pixelSize: Theme.heading
+                    font.letterSpacing: Theme.track(Theme.heading)
                     color: Theme.text
                     text: row.modelData.m?.c ?? ""
                 }
@@ -764,7 +766,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Key { text: "Tab"; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: "more"; font.pixelSize: Theme.caption; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "more"; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); anchors.verticalCenter: parent.verticalCenter }
             }
             Row { // a shortcut's keys, as key caps
                 id: keyCaps
@@ -788,6 +790,7 @@ Item {
                     elide: Text.ElideRight
                     font.family: Theme.font
                     font.pixelSize: Theme.title
+                    font.letterSpacing: Theme.track(Theme.title)
                     font.weight: row.sel ? Font.Medium : Font.Medium
                     color: row.confirm ? Theme.tone("error") : Theme.text
                     text: row.modelData.kind === "app" ? row.modelData.e.name
@@ -806,6 +809,7 @@ Item {
                     width: parent.width
                     elide: Text.ElideRight
                     font.pixelSize: Theme.caption
+                    font.letterSpacing: Theme.track(Theme.caption)
                     visible: text !== ""
                     text: row.modelData.kind === "app" ? (row.modelData.e.comment || row.modelData.e.genericName || "")
                         : row.modelData.kind === "win" ? "Switch to " + row.modelData.w.name + (row.modelData.w.ws ? "  ·  workspace " + row.modelData.w.ws : "")
@@ -828,6 +832,7 @@ Item {
             }
         }
     }
+    EdgeFade { target: list }
 
     function clipGlyph(t: string): string {
         return ({ secret: "key", link: "link", path: "folder", command: "terminal", code: "code", number: "tag", text: "notes" })[t] ?? "content_paste";
@@ -873,7 +878,7 @@ Item {
             spacing: 8
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "key"; size: 34; fill: 1; color: Theme.subtext }
             Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Hidden: looks like a key or token" }
-            Label { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Theme.caption; text: "Enter still pastes it  ·  Shift+Del forgets it" }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: "Enter still pastes it  ·  Shift+Del forgets it" }
         }
         // colour
         Column {
@@ -892,6 +897,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 font.family: "monospace"
                 font.pixelSize: Theme.title
+                font.letterSpacing: Theme.track(Theme.title)
                 color: Theme.text
                 text: preview.e?.text.trim() ?? ""
             }
@@ -918,6 +924,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 10
             font.pixelSize: Theme.caption
+            font.letterSpacing: Theme.track(Theme.caption)
             text: {
                 const e = preview.e;
                 if (!e) return "";
@@ -979,7 +986,7 @@ Item {
                             width: 7; height: 7; radius: 3.5
                             color: Theme.tone("action")
                             SequentialAnimation on opacity {
-                                running: Ask.busy && !Ask.answer
+                                running: (Ask.busy && !Ask.answer) && Motion.moves
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: dotItem.index * 150 }
                                 NumberAnimation { to: 0.25; duration: 400; easing.type: Easing.InOutSine }
@@ -1042,6 +1049,7 @@ Item {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         text: "Edit the question and press Enter for a follow-up"
                     }
                 }

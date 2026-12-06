@@ -17,6 +17,10 @@ const notifications = [
     { appName: "Thunderbird", appIcon: "thunderbird", summary: "Re: weekend plans", body: "Sam: sounds good, see you saturday at 7", ago: 95 }
 ];
 
+// a Discord call ringing, for `demo pop call`
+const ring = { name: "Maya", avatar: "" };
+const worstRing = { name: "Aleksandra Wiśniewska-Kowalczyk", avatar: "" };
+
 // pop-ups the demo reel sends, one at a time (tools/clip.sh: `demo notify N`)
 const popups = [
     { appName: "Discord", appIcon: "discord", summary: "#design", body: "Maya: the new island animation is so smooth 🔥" },
@@ -73,3 +77,45 @@ const procs = [
 const monitor = "Studio Display 27\"";
 // the apps tab lists only these (by name, the ones that are installed)
 const apps = ["Firefox", "kitty", "Spotify", "Discord", "Visual Studio Code", "Steam", "Thunar File Manager", "OBS Studio", "GIMP", "Blender", "Obsidian", "VLC media player"];
+
+// ── the worst case (dev only: `demo worst`) ──
+// The same shapes as above, filled the way real data turns up: long, missing,
+// mixed scripts, emoji first. Each value is something a real app or person
+// sends, not filler. The island is checked against it (/break-ui).
+const worst = {
+    // a live recording: a long title, a long artist list, no cover yet
+    player: { identity: "Spotify", desktopEntry: "spotify", trackArtUrl: "",
+        trackTitle: "Symphony No. 9 in D minor, Op. 125 \"Choral\": IV. Presto – Allegro assai (Live at Musikverein, 2023 Remaster)",
+        trackArtist: "Wiener Philharmoniker, Andris Nelsons, Camilla Nylund, Christa Mayer",
+        trackAlbum: "Beethoven: Complete Symphonies (Live)", length: 1462, position: 1388 },
+    popups: [
+        // a mail client's whole subject line
+        { appName: "Thunderbird", appIcon: "thunderbird", summary: "Re: Fwd: Re: Q3 planning — updated agenda, room change & dial-in details for Thursday", body: "Aleksandra Wiśniewska-Kowalczyk: see the attached" },
+        // no app name, no icon (notify-send from a script)
+        { appName: "", appIcon: "", summary: "backup finished", body: "" },
+        // an empty summary: everything is in the body
+        { appName: "KDE Connect", appIcon: "kdeconnect", summary: "", body: "Pixel 9 Pro: Your verification code is 482913. Don't share it with anyone." },
+        // right to left
+        { appName: "Telegram", appIcon: "telegram", summary: "مرحبا، هل أنت متاح للاجتماع غدًا في الساعة العاشرة؟", body: "" },
+        // emoji first, a long reverse-DNS app name
+        { appName: "org.gnome.Settings.GlobalShortcutsProvider", appIcon: "", summary: "🔥🔥 Jo reacted to your message", body: "" }
+    ],
+    // `bead toast` and finished activities: real lines, as long as they get
+    toasts: [
+        { icon: "headphones", text: "Aleksandra Wiśniewska-Kowalczyk's AirPods Pro connected", tone: "action" },
+        { icon: "error", text: "paru -Syu failed · error: failed to commit transaction (conflicting files) python-pip: /usr/lib/python3.13/site-packages/pip/__init__.py exists in filesystem", tone: "error" },
+        { icon: "content_copy", text: "Copied https://github.com/hyprwm/Hyprland/issues/12345#issuecomment-2876543210", tone: "action" },
+        { icon: "check_circle", text: "OK", tone: "action" }
+    ],
+    // live chips: a long file name, emoji first, and a few at once
+    activities: [
+        { id: "w1", icon: "download", label: "Downloading ubuntu-24.04.1-desktop-amd64.iso", progress: 0.42 },
+        { id: "w2", icon: "movie", label: "🎬 Rendering", progress: -1 },
+        { id: "w3", icon: "build", label: "cargo build --release --workspace", progress: 0.07 }
+    ]
+};
+
+function worstPopup(i, now) {
+    const n = worst.popups[((i % worst.popups.length) + worst.popups.length) % worst.popups.length];
+    return Object.assign({}, n, { key: now * 1000 + 998, time: now, image: "", urgency: 1, actions: [], demo: true });
+}

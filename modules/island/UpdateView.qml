@@ -52,8 +52,8 @@ Item {
         radius: 15
         color: main ? Theme.tone("action") : Qt.alpha(Theme.text, bma.containsMouse ? 0.12 : 0.07)
         scale: bma.pressed ? 0.95 : 1
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on scale { PressAnimation {} }
+        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Row {
             id: row
             anchors.centerIn: parent
@@ -63,6 +63,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.font
                 font.pixelSize: Theme.small
+                font.letterSpacing: Theme.track(Theme.small)
                 font.weight: Font.Medium
                 color: b.main ? Theme.frame : Theme.text
                 text: b.text
@@ -73,6 +74,7 @@ Item {
     component Title: Text {
         font.family: Theme.font
         font.pixelSize: Theme.title
+        font.letterSpacing: Theme.track(Theme.title)
         font.weight: Font.Medium
         color: Theme.text
         elide: Text.ElideRight
@@ -80,6 +82,7 @@ Item {
     component Sub: Text {
         font.family: Theme.font
         font.pixelSize: Theme.small
+        font.letterSpacing: Theme.track(Theme.small)
         color: Theme.subtext
         elide: Text.ElideRight
     }
@@ -132,13 +135,14 @@ Item {
                         height: level && level !== "ok" ? 30 + why.implicitHeight + 6 : 30
                         radius: 10
                         color: Qt.alpha(Theme.text, arMa.containsMouse ? 0.08 : 0.04)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         Text {
                             id: aurName
                             x: 12
                             y: 15 - height / 2
                             font.family: Theme.font
                             font.pixelSize: Theme.small
+                            font.letterSpacing: Theme.track(Theme.small)
                             font.weight: Font.Medium
                             color: Theme.text
                             text: aurRow.modelData
@@ -152,7 +156,7 @@ Item {
                             Text {
                                 id: tag
                                 anchors.centerIn: parent
-                                font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium
+                                font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium
                                 color: aurRow.tone
                                 text: aurRow.level === "danger" ? "Risky" : aurRow.level === "caution" ? "Check it" : "Looks fine"
                             }
@@ -163,7 +167,7 @@ Item {
                             x: 12; y: 28
                             width: parent.width - 24
                             wrapMode: Text.Wrap
-                            font.family: Theme.font; font.pixelSize: Theme.caption
+                            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption)
                             color: aurRow.tone
                             text: (aurRow.t?.reasons ?? []).join(" · ")
                         }
@@ -172,7 +176,7 @@ Item {
                             anchors.rightMargin: 12
                             y: 15 - height / 2
                             spacing: 4
-                            Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.tone("action"); text: "Changes" }
+                            Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.tone("action"); text: "Changes" }
                             Icon { anchors.verticalCenter: parent.verticalCenter; name: "open_in_new"; size: 13; color: Theme.tone("action") }
                         }
                         MouseArea { id: arMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Paths.openUrl(Updates.aurLink(aurRow.modelData)) }
@@ -208,8 +212,8 @@ Item {
                     }
                     SequentialAnimation {
                         id: pop
-                        NumberAnimation { target: iconBox; property: "scale"; to: 0.75; duration: 90; easing.type: Easing.InQuad }
-                        NumberAnimation { target: iconBox; property: "scale"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                        NumberAnimation { target: iconBox; property: "scale"; to: 0.75; duration: Motion.ms(90); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: iconBox; property: "scale"; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.2 }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -267,7 +271,7 @@ Item {
                     height: parent.height
                     radius: 3
                     width: Math.max(height, parent.width * Updates.progress)
-                    Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Motion.ms(600); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     color: Theme.tone("action")
                     Rectangle {
                         width: 40; height: parent.height
@@ -277,7 +281,7 @@ Item {
                             GradientStop { position: 0.5; color: Qt.alpha("white", 0.35) }
                             GradientStop { position: 1; color: "transparent" }
                         }
-                        NumberAnimation on x { running: root.phase === "running"; loops: Animation.Infinite; from: -40; to: fill.width; duration: 1400 }
+                        NumberAnimation on x { running: (root.phase === "running") && Motion.moves; loops: Animation.Infinite; from: -40; to: fill.width; duration: 1400 }
                     }
                 }
             }
@@ -286,7 +290,7 @@ Item {
                 width: parent.width
                 height: root.details ? 150 : 0
                 visible: height > 0.5
-                Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: Motion.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                 radius: 12
                 color: Qt.alpha("black", 0.35)
                 clip: true
@@ -303,6 +307,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: "monospace"
                         font.pixelSize: Theme.tiny
+                        font.letterSpacing: Theme.track(Theme.tiny)
                         color: /^error|ERROR/.test(modelData) ? Theme.tone("error") : Qt.alpha(Theme.text, 0.75)
                         text: modelData
                     }
@@ -329,7 +334,7 @@ Item {
                     width: 44; height: 44; radius: 22
                     color: Qt.alpha(parent.parent.ok ? Theme.tone("success") : Theme.tone("error"), 0.15)
                     scale: parent.parent.visible ? 1 : 0.5
-                    Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(480); easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                     Icon { anchors.centerIn: parent; name: resIcon.parent.parent.ok ? "check_circle" : "error"; size: 24; fill: 1; color: resIcon.parent.parent.ok ? Theme.tone("success") : Theme.tone("error") }
                 }
                 Column {
@@ -382,6 +387,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         font.family: Theme.font
                         font.pixelSize: Theme.display
+                        font.letterSpacing: Theme.track(Theme.display)
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                         color: Theme.text
@@ -393,6 +399,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         font.family: Theme.font
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         color: Theme.subtext
                         text: R.label(R.next(root.pickH, root.pickM, new Date()), new Date())
                     }

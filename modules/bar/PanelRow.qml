@@ -23,10 +23,10 @@ Rectangle {
     radius: 13
     color: lit ? Qt.alpha(Theme.tone("action"), ma.containsMouse ? 0.24 : 0.16)
         : Qt.alpha(Theme.text, ma.containsMouse ? 0.07 : 0)
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
     // press: the row gives a little; release springs it back
     scale: ma.pressed ? 0.97 : 1
-    Behavior on scale { SpringAnimation { spring: 6; damping: 0.32; epsilon: 0.002 } }
+    Behavior on scale { PressAnimation {} }
 
     MouseArea {
         id: ma
@@ -43,12 +43,12 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: 28; height: 28; radius: 14
         color: row.lit ? Qt.alpha(Theme.tone("action"), 0.2) : Qt.alpha(Theme.text, 0.06)
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         // turning on (connected, playing…): the badge pops
         SequentialAnimation {
             id: pop
-            NumberAnimation { target: badge; property: "scale"; to: 1.22; duration: 120; easing.type: Easing.OutQuad }
-            NumberAnimation { target: badge; property: "scale"; to: 1; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+            NumberAnimation { target: badge; property: "scale"; to: 1.22; duration: Motion.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+            NumberAnimation { target: badge; property: "scale"; to: 1; duration: Motion.ms(340); easing.type: Easing.OutBack; easing.overshoot: 2.2 }
         }
         Connections { target: row; function onLitChanged() { if (row.lit) pop.restart(); } }
         Icon {
@@ -77,7 +77,7 @@ Rectangle {
             opacity: 0
             visible: row.busy
             ParallelAnimation {
-                running: row.busy
+                running: (row.busy) && Motion.moves
                 loops: Animation.Infinite
                 NumberAnimation { target: ring; property: "scale"; from: 0.9; to: 1.55; duration: 1100; easing.type: Easing.OutCubic }
                 NumberAnimation { target: ring; property: "opacity"; from: 0.8; to: 0; duration: 1100; easing.type: Easing.OutCubic }
@@ -103,6 +103,7 @@ Rectangle {
             visible: !!row.sub
             elide: Text.ElideRight
             font.pixelSize: Theme.caption
+            font.letterSpacing: Theme.track(Theme.caption)
             text: row.sub
         }
     }

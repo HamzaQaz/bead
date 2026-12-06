@@ -76,8 +76,8 @@ Rectangle {
             readonly property real zoom: Math.max(0.05, Math.min(2, view.width / wantW, view.height / wantH))
             property real cw: Math.max(1, view.width / zoom)
             property real ch: Math.max(1, view.height / zoom)
-            Behavior on cw { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-            Behavior on ch { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Behavior on cw { NumberAnimation { duration: Motion.ms(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+            Behavior on ch { NumberAnimation { duration: Motion.ms(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Crop {
                 r: Qt.rect((root.sw - islandView.cw) / 2, 0, islandView.cw, islandView.ch)
                 zoom: view.width / islandView.cw
@@ -131,7 +131,7 @@ Rectangle {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 10
             width: tk.implicitWidth + 20; height: 24; radius: 12
             color: Qt.alpha(Theme.frame, 0.85)
-            Text { id: tk; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.subtext; text: "Tucked away: something's fullscreen on that screen" }
+            Text { id: tk; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.subtext; text: "Tucked away: something's fullscreen on that screen" }
         }
         Text {
             visible: root.page === "bar"
@@ -154,10 +154,10 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 7; height: 7; radius: 3.5
                 color: root.live ? Theme.tone("error") : Theme.subtext
-                SequentialAnimation on opacity { running: root.live; loops: Animation.Infinite; NumberAnimation { to: 0.3; duration: 900 } NumberAnimation { to: 1; duration: 900 } }
+                SequentialAnimation on opacity { running: (root.live) && Motion.moves; loops: Animation.Infinite; NumberAnimation { to: 0.3; duration: 900 } NumberAnimation { to: 1; duration: 900 } }
             }
             Text {
-                font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium; color: Theme.subtext
+                font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium; color: Theme.subtext
                 text: "LIVE · " + (root.page === "popups" ? "POP-UPS" : root.page === "bar" ? "THE BAR" : "ISLAND: " + ({ rest: "RESTING", activity: "POP-UP", open: "OPEN", media: "MUSIC", tucked: "TUCKED", launcher: "LAUNCHER", overview: "OVERVIEW", update: "UPDATES", passkey: "PASSWORD", voice: "VOICE" }[IslandShape.state] ?? IslandShape.state.toUpperCase()))
             }
         }
@@ -176,7 +176,7 @@ Rectangle {
                     required property var modelData
                     width: tl.implicitWidth + 20; height: 26; radius: 13
                     color: Qt.alpha(Theme.tone("action"), tma.containsMouse ? 0.28 : 0.16)
-                    Text { id: tl; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium; color: Theme.tone("action"); text: tb.modelData[1] }
+                    Text { id: tl; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium; color: Theme.tone("action"); text: tb.modelData[1] }
                     MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Look.tryIt(tb.modelData[0]) }
                 }
             }
@@ -184,7 +184,7 @@ Rectangle {
         Text {
             visible: root.page === "bar"
             width: parent.width; wrapMode: Text.Wrap
-            font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.subtext
+            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.subtext
             text: "Your bar as it is now, turned on its side. Hidden buttons leave it as you toggle them."
         }
     }

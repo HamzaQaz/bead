@@ -18,11 +18,8 @@ import "../../services/demo.js" as DemoData
 Item {
     id: root
 
-    // replayed every time the tab shows
-    property real draw: 0
-    onVisibleChanged: if (visible) { draw = 0; drawAnim.restart(); }
-    Component.onCompleted: drawAnim.restart()
-    NumberAnimation { id: drawAnim; target: root; property: "draw"; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
+    // the chart is drawn whole: it's data you're reading, not replayed on every visit
+    readonly property real draw: 1
 
     function hhmm(d: var): string { return d ? Qt.formatTime(d, "hh:mm") : "–"; }
     readonly property string unit: Weather.fahrenheit ? " mph" : " km/h"
@@ -43,7 +40,7 @@ Item {
         property color tint: Theme.tone("action")
         opacity: 0
         Component.onCompleted: opacity = 1
-        Behavior on opacity { NumberAnimation { duration: 1200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         FrameAnimation {
             running: sky.visible && root.visible
             onTriggered: sky.time += frameTime
@@ -84,11 +81,11 @@ Item {
                         fill: 0
                         color: Theme.tone("action")
                         RotationAnimation on rotation {
-                            running: bigIcon.sunny && root.visible
+                            running: (bigIcon.sunny && root.visible) && Motion.moves
                             from: 0; to: 360; duration: 40000; loops: Animation.Infinite
                         }
                         SequentialAnimation on anchors.horizontalCenterOffset {
-                            running: !bigIcon.sunny && root.visible
+                            running: (!bigIcon.sunny && root.visible) && Motion.moves
                             loops: Animation.Infinite
                             NumberAnimation { to: 4; duration: 2600; easing.type: Easing.InOutSine }
                             NumberAnimation { to: -4; duration: 2600; easing.type: Easing.InOutSine }
@@ -100,6 +97,7 @@ Item {
                     Text {
                         font.family: Theme.font
                         font.pixelSize: 50
+                        font.letterSpacing: Theme.track(50)
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                         color: Theme.text
@@ -139,13 +137,12 @@ Item {
                         radius: 12
                         color: Qt.alpha(Theme.text, 0.05)
                         // pop in, one after another
-                        opacity: Math.min(1, Math.max(0, root.draw * 4 - stat.index * 0.5))
                         scale: 0.9 + 0.1 * opacity
                         Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: stat.modelData.icon; size: 17; color: Theme.subtext }
                         Column {
                             x: 34
                             anchors.verticalCenter: parent.verticalCenter
-                            Label { font.pixelSize: Theme.tiny; text: stat.modelData.l }
+                            Label { font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); text: stat.modelData.l }
                             Text {
                                 font.family: Theme.font
                                 font.pixelSize: Theme.body
@@ -237,16 +234,12 @@ Item {
                         required property int index
                         readonly property real cx: chart.px(index)
                         readonly property real cy: chart.py(modelData.temp)
-                        // each appears as the line reaches it
-                        readonly property real on: Math.min(1, Math.max(0, (root.draw * chart.width - cx + 30) / 40))
-                        opacity: on
                         Rectangle {
                             x: hour.cx - width / 2; y: hour.cy - height / 2
                             width: hour.index === 0 ? 10 : 6; height: width; radius: width / 2
                             color: hour.index === 0 ? Theme.text : Theme.tone("action")
                             border.width: hour.index === 0 ? 2 : 0
                             border.color: Theme.tone("action")
-                            scale: 0.4 + 0.6 * hour.on
                         }
                         // every other hour labelled, so it breathes
                         Column {
@@ -265,6 +258,7 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 font.family: Theme.font
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 font.weight: Font.Medium
                                 font.features: { "tnum": 1 }
                                 color: Theme.text
@@ -278,6 +272,7 @@ Item {
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 font.pixelSize: Theme.tiny
+                                font.letterSpacing: Theme.track(Theme.tiny)
                                 font.features: { "tnum": 1 }
                                 text: hour.index === 0 ? "Now" : Qt.formatTime(hour.modelData.time, "HH:00")
                             }
@@ -286,6 +281,7 @@ Item {
                                 visible: hour.modelData.rain >= 20
                                 font.family: Theme.font
                                 font.pixelSize: Theme.tiny
+                                font.letterSpacing: Theme.track(Theme.tiny)
                                 font.weight: Font.Medium
                                 color: "#7fb4ff"
                                 text: hour.modelData.rain + "%"
@@ -314,7 +310,6 @@ Item {
                         required property int index
                         width: days.width / Math.max(1, days.list.length)
                         height: ahead.height - days.y - 12
-                        opacity: Math.min(1, Math.max(0, root.draw * 3 - 0.6 - day.index * 0.25))
                         transform: Translate { y: 8 * (1 - day.opacity) }
                         Column {
                             anchors.centerIn: parent
@@ -322,6 +317,7 @@ Item {
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 font.weight: Font.Medium
                                 text: Qt.formatDate(day.modelData.date, "ddd")
                             }
@@ -352,6 +348,7 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 font.family: Theme.font
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 font.features: { "tnum": 1 }
                                 color: Theme.text
                                 text: Math.round(day.modelData.max) + "°  <font color='" + Theme.subtext + "'>" + Math.round(day.modelData.min) + "°</font>"

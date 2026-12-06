@@ -47,7 +47,7 @@ FloatingWindow {
     function show(app: var): void { if (!app) return; detail = app; Store.details(app); }
 
     component Txt: Text { font.family: Theme.font; color: Theme.text; elide: Text.ElideRight }
-    component Sub: Txt { font.pixelSize: Theme.small; color: Theme.subtext }
+    component Sub: Txt { font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); color: Theme.subtext }
 
     // Install / Open / the install's progress
     component Go: Rectangle {
@@ -62,28 +62,28 @@ FloatingWindow {
         color: g.risky ? Theme.tone("error") : g.app.installed ? Qt.alpha(Theme.text, gma.containsMouse ? 0.12 : 0.07)
             : Qt.alpha(Theme.tone("action"), g.mine ? 0.15 : gma.containsMouse ? 1 : 0.9)
         opacity: g.busy ? 0.4 : 1
-        scale: gma.pressed ? 0.93 : 1
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 3 } }
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 160 } }
+        scale: gma.pressed ? 0.96 : 1
+        Behavior on scale { PressAnimation {} }
+        Behavior on width { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         // the progress, filling the pill
         Rectangle {
             visible: g.mine
             height: parent.height; radius: parent.radius
             width: Math.max(height, parent.width * Updates.progress)
             color: Qt.alpha(Theme.tone("action"), 0.35)
-            Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
         // a soft lift of light on hover
         Rectangle {
             anchors.fill: parent; radius: parent.radius
             color: Qt.alpha("white", gma.containsMouse && !g.mine ? 0.1 : 0)
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         }
         Txt {
             id: gt
             anchors.centerIn: parent
-            font.pixelSize: Theme.small; font.weight: Font.Medium
+            font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
             font.features: { "tnum": 1 }
             color: g.app.installed || g.mine ? Theme.text : Theme.frame
             text: g.mine ? (Updates.inst.phase === "auth" ? "Password…" : Math.round(Updates.progress * 100) + "%")
@@ -128,7 +128,7 @@ FloatingWindow {
             blurEnabled: true; blur: 1; blurMax: 64
             saturation: 0.4
             opacity: gl.strength
-            Behavior on opacity { NumberAnimation { duration: 300 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.fade(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
     }
     // a soft light that follows the pointer across a card (after reactbits.dev's
@@ -146,12 +146,12 @@ FloatingWindow {
         property real rBottom: 0
         anchors.fill: parent
         opacity: on ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         // it trails the pointer a little, so it feels like light, not a cursor
         property real cx: mx
         property real cy: my
-        Behavior on cx { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on cy { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on cx { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+        Behavior on cy { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
@@ -190,8 +190,8 @@ FloatingWindow {
                 Component.onCompleted: rise.start()
                 ParallelAnimation {
                     id: rise
-                    SequentialAnimation { PauseAnimation { duration: ch.index * st.stagger } NumberAnimation { target: ch; property: "opacity"; to: 1; duration: 380; easing.type: Easing.OutCubic } }
-                    SequentialAnimation { PauseAnimation { duration: ch.index * st.stagger } NumberAnimation { target: chUp; property: "y"; to: 0; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+                    SequentialAnimation { PauseAnimation { duration: ch.index * st.stagger } NumberAnimation { target: ch; property: "opacity"; to: 1; duration: Motion.fade(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                    SequentialAnimation { PauseAnimation { duration: ch.index * st.stagger } NumberAnimation { target: chUp; property: "y"; to: 0; duration: Motion.ms(620); easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                 }
             }
         }
@@ -255,7 +255,7 @@ FloatingWindow {
                 readonly property bool on: win.srcOf(sr.app).source === chip.modelData.source
                 width: ct.implicitWidth + 14; height: 20; radius: 10
                 color: on ? Qt.alpha(Theme.tone(chip.modelData.source === "aur" ? "warning" : "action"), 0.18) : Qt.alpha(Theme.text, cma.containsMouse ? 0.1 : 0.05)
-                Txt { id: ct; anchors.centerIn: parent; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: chip.on ? Theme.text : Theme.subtext; text: win.sourceName[chip.modelData.source] + (chip.modelData.installed ? " ✓" : "") }
+                Txt { id: ct; anchors.centerIn: parent; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: chip.on ? Theme.text : Theme.subtext; text: win.sourceName[chip.modelData.source] + (chip.modelData.installed ? " ✓" : "") }
                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; enabled: sr.app.sources.length > 1; cursorShape: Qt.PointingHandCursor; onClicked: win.pick(sr.app, chip.modelData) }
             }
         }
@@ -276,7 +276,7 @@ FloatingWindow {
             x: 12; y: 8; width: parent.width - 24; spacing: 6
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                font.family: Theme.font; font.pixelSize: Theme.small; color: Theme.text
+                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); color: Theme.text
                 text: "Built on your computer from a recipe anyone can upload to the AUR."
                     + (an.t === "checking" ? " Checking it…"
                        : an.level === "ok" ? " bead's check found nothing worrying."
@@ -289,14 +289,14 @@ FloatingWindow {
                 Text {
                     required property string modelData
                     width: anCol.width; wrapMode: Text.Wrap
-                    font.family: Theme.font; font.pixelSize: Theme.small
+                    font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                     color: an.level === "danger" ? Theme.tone("error") : Theme.text
                     text: "• " + modelData
                 }
             }
             Row {
                 spacing: 12
-                Txt { font.pixelSize: Theme.small; font.weight: Font.Medium; color: Theme.tone("action"); text: "Build file ↗"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Store.buildFile(win.srcOf(an.app).name) } }
+                Txt { font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.tone("action"); text: "Build file ↗"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Store.buildFile(win.srcOf(an.app).name) } }
                 Txt { font.pixelSize: Theme.small; color: Theme.subtext; text: "Cancel"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.confirmAur = "" } }
             }
         }
@@ -317,14 +317,14 @@ FloatingWindow {
         color: Theme.fill
         border.width: 1
         border.color: Qt.alpha(Theme.tone("action"), field.activeFocus ? 0.5 : 0.08)
-        Behavior on border.color { ColorAnimation { duration: 200 } }
+        Behavior on border.color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 20; color: Theme.subtext }
         TextInput {
             TextMenu {}   // right-click: cut, copy, paste
             id: field
             x: 46; width: parent.width - 46 - 46
             anchors.verticalCenter: parent.verticalCenter
-            font.family: Theme.font; font.pixelSize: Theme.title
+            font.family: Theme.font; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title)
             color: Theme.text
             selectionColor: Qt.alpha(Theme.tone("action"), 0.4)
             clip: true
@@ -336,7 +336,7 @@ FloatingWindow {
             Txt {
                 visible: !field.text
                 anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: Theme.title; color: Theme.subtext
+                font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); color: Theme.subtext
                 text: "Search apps, or what you need: \"screen recorder\", \"notes\"…"
             }
         }
@@ -345,7 +345,7 @@ FloatingWindow {
             anchors.verticalCenter: parent.verticalCenter
             visible: Store.searching
             name: "progress_activity"; size: 18; color: Theme.subtext
-            RotationAnimation on rotation { running: Store.searching; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
+            RotationAnimation on rotation { running: (Store.searching) && Motion.moves; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
         }
     }
 
@@ -364,7 +364,7 @@ FloatingWindow {
             id: frontCol
             opacity: win.searching ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Motion.fade(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             width: flick.width
             spacing: 22
             // ── featured: a pick at a time, its icon's glow behind it ──
@@ -387,15 +387,15 @@ FloatingWindow {
                     id: heroFade
                     property int next: 0
                     ParallelAnimation {
-                        NumberAnimation { target: heroBody; property: "opacity"; to: 0; duration: 240; easing.type: Easing.InCubic }
-                        NumberAnimation { target: heroText; property: "x"; to: -16; duration: 240; easing.type: Easing.InCubic }
-                        NumberAnimation { target: heroIcon; property: "scale"; to: 0.8; duration: 240; easing.type: Easing.InCubic }
+                        NumberAnimation { target: heroBody; property: "opacity"; to: 0; duration: Motion.fade(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: heroText; property: "x"; to: -16; duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: heroIcon; property: "scale"; to: 0.8; duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                     ScriptAction { script: { hero.at = heroFade.next; heroText.x = 24; } }
                     ParallelAnimation {
-                        NumberAnimation { target: heroBody; property: "opacity"; to: 1; duration: 460; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: heroText; property: "x"; to: 0; duration: 560; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: heroIcon; property: "scale"; to: 1; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                        NumberAnimation { target: heroBody; property: "opacity"; to: 1; duration: Motion.fade(460); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: heroText; property: "x"; to: 0; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: heroIcon; property: "scale"; to: 1; duration: Motion.ms(620); easing.type: Easing.OutBack; easing.overshoot: 1.6 }
                     }
                 }
                 MouseArea { id: heroMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.show(hero.app) }
@@ -413,7 +413,7 @@ FloatingWindow {
                         readonly property real hi: hero.width - hero.radius - reach
                         property real t: 0
                         SequentialAnimation on t {
-                            loops: Animation.Infinite; running: win.visible && !win.searching
+                            loops: Animation.Infinite; running: (win.visible && !win.searching) && Motion.moves
                             NumberAnimation { from: 0; to: 1; duration: 4200; easing.type: Easing.InOutSine }
                             NumberAnimation { from: 1; to: 0; duration: 4200; easing.type: Easing.InOutSine }
                         }
@@ -428,7 +428,7 @@ FloatingWindow {
                         radius: hero.radius - 1.5
                         // the icon's glow, breathing slowly: the whole layer's opacity moves,
                         // so the blur is drawn once, not every frame
-                        SequentialAnimation on opacity { loops: Animation.Infinite; running: win.visible && !win.searching
+                        SequentialAnimation on opacity { loops: Animation.Infinite; running: (win.visible && !win.searching) && Motion.moves
                             NumberAnimation { to: 1; duration: 2400; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 0.72; duration: 2400; easing.type: Easing.InOutSine } }
                         Glow {
@@ -460,7 +460,7 @@ FloatingWindow {
                             y: hero.height
                             opacity: 0
                             SequentialAnimation {
-                                loops: Animation.Infinite; running: win.visible && !win.searching
+                                loops: Animation.Infinite; running: (win.visible && !win.searching) && Motion.moves
                                 PauseAnimation { duration: mote.index * 420 }
                                 ParallelAnimation {
                                     NumberAnimation { target: mote; property: "y"; from: hero.height * (0.62 + mote.seed * 0.22); to: 20 + hero.height * 0.1 * mote.seed; duration: 3800 + mote.seed * 2600; easing.type: Easing.OutSine }
@@ -484,14 +484,14 @@ FloatingWindow {
                         readonly property real ty: heroMa.containsMouse ? Math.max(-1, Math.min(1, (heroMa.mouseX - (x + width / 2)) / 300)) : 0
                         property real ax: -tx * 16
                         property real ay: ty * 18
-                        Behavior on ax { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                        Behavior on ay { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        Behavior on ax { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                        Behavior on ay { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         transform: [
                             Rotation { origin.x: 56; origin.y: 56; axis { x: 1; y: 0; z: 0 } angle: heroIcon.ax },
                             Rotation { origin.x: 56; origin.y: 56; axis { x: 0; y: 1; z: 0 } angle: heroIcon.ay }
                         ]
                         SequentialAnimation on y {
-                            loops: Animation.Infinite; running: win.visible
+                            loops: Animation.Infinite; running: (win.visible) && Motion.moves
                             NumberAnimation { to: (hero.height - 112) / 2 - 6; duration: 2600; easing.type: Easing.InOutSine }
                             NumberAnimation { to: (hero.height - 112) / 2 + 6; duration: 2600; easing.type: Easing.InOutSine }
                         }
@@ -503,14 +503,14 @@ FloatingWindow {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 300
                         spacing: 6
-                        Txt { font.pixelSize: Theme.caption; font.weight: Font.DemiBold; color: Theme.tone("action"); text: "FEATURED" }
+                        Txt { font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.DemiBold; color: Theme.tone("action"); text: "FEATURED" }
                         SplitTitle { pixelSize: Theme.display; text: hero.app ? Store.title(hero.app) : "" }
                         Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; font.family: Theme.font; font.pixelSize: Theme.title; color: Theme.subtext; text: hero.app ? Store.reason(hero.app) : "" }
                         Item { width: 1; height: 6 }
                         Row {
                             spacing: 10
                             Go { app: hero.app ?? ({ sources: [], installed: false, key: "" }) }
-                            Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; text: hero.app ? "From " + { repo: "the repos", flathub: "Flathub", aur: "the AUR" }[win.srcOf(hero.app).source] : "" }
+                            Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: hero.app ? "From " + { repo: "the repos", flathub: "Flathub", aur: "the AUR" }[win.srcOf(hero.app).source] : "" }
                         }
                     }
                     }
@@ -528,7 +528,7 @@ FloatingWindow {
                             readonly property bool cur: index === hero.at
                             width: cur ? 26 : 6; height: 6; radius: 3
                             color: Qt.alpha(Theme.text, cur ? 0.14 : 0.2)
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             // counts down to the next pick (holds while you point at the banner)
                             Rectangle {
                                 height: parent.height; radius: 3
@@ -538,7 +538,8 @@ FloatingWindow {
                                     id: fillUp
                                     running: dot.cur && win.visible && !win.searching
                                     paused: running && heroMa.containsMouse
-                                    from: 6; to: 26; duration: 6000
+                                    from: 6; to: 26; duration: Motion.ms(6000)
+                                    easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out
                                 }
                                 visible: dot.cur
                             }
@@ -555,7 +556,7 @@ FloatingWindow {
                 Row {
                     spacing: 8
                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "workspace_premium"; size: 18; fill: 1; color: Theme.tone("warning") }
-                    Txt { font.pixelSize: Theme.title; font.weight: Font.Medium; text: "Editor's choice" }
+                    Txt { font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; text: "Editor's choice" }
                 }
                 Flow {
                     width: parent.width
@@ -572,7 +573,7 @@ FloatingWindow {
                             color: Theme.fill
                             border.width: 1
                             border.color: Qt.alpha(ema.containsMouse ? Theme.tone("warning") : Theme.text, ema.containsMouse ? 0.35 : 0.05)
-                            Behavior on border.color { ColorAnimation { duration: 200 } }
+                            Behavior on border.color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             RoundClip {
                                 anchors.fill: parent; radius: ed.radius
                                 Glow { app: ed.modelData.app; width: 64; height: 64; x: 20; anchors.verticalCenter: parent.verticalCenter; spread: 3.2; strength: ema.containsMouse ? 0.7 : 0.4 }
@@ -580,20 +581,20 @@ FloatingWindow {
                             }
                             MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.show(ed.modelData.app) }
                             opacity: 0
-                            transform: [Translate { id: edIn; x: ed.index % 2 ? 24 : -24 }, Translate { y: ema.containsMouse ? -3 : 0; Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } } }]
+                            transform: [Translate { id: edIn; x: ed.index % 2 ? 24 : -24 }, Translate { y: ema.containsMouse ? -3 : 0; Behavior on y { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } } }]
                             Component.onCompleted: edAppear.start()
                             ParallelAnimation {
                                 id: edAppear
-                                SequentialAnimation { PauseAnimation { duration: 120 + ed.index * 70 } NumberAnimation { target: ed; property: "opacity"; to: 1; duration: 360; easing.type: Easing.OutCubic } }
-                                SequentialAnimation { PauseAnimation { duration: 120 + ed.index * 70 } NumberAnimation { target: edIn; property: "x"; to: 0; duration: 520; easing.type: Easing.OutCubic } }
+                                SequentialAnimation { PauseAnimation { duration: 120 + ed.index * 70 } NumberAnimation { target: ed; property: "opacity"; to: 1; duration: Motion.fade(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                                SequentialAnimation { PauseAnimation { duration: 120 + ed.index * 70 } NumberAnimation { target: edIn; property: "x"; to: 0; duration: Motion.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                             }
                             AppIcon {
                                 app: ed.modelData.app; size: 64
                                 x: 20; anchors.verticalCenter: parent.verticalCenter
                                 scale: ema.containsMouse ? 1.06 : 1
                                 rotation: ema.containsMouse ? -4 : 0
-                                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                                Behavior on rotation { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutBack } }
+                                Behavior on rotation { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutBack } }
                             }
                             Column {
                                 x: 100; anchors.verticalCenter: parent.verticalCenter
@@ -601,7 +602,7 @@ FloatingWindow {
                                 spacing: 4
                                 Row {
                                     width: parent.width
-                                    Txt { width: parent.width - edGo.width; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.title; font.weight: Font.Medium; text: Store.title(ed.modelData.app) }
+                                    Txt { width: parent.width - edGo.width; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; text: Store.title(ed.modelData.app) }
                                     Go { id: edGo; app: ed.modelData.app }
                                 }
                                 Text {
@@ -627,13 +628,13 @@ FloatingWindow {
                         required property int index
                         width: jr.implicitWidth + 26; height: 34; radius: 17
                         color: jma.containsMouse ? Qt.alpha(Theme.tone("action"), 0.2) : Theme.fill
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         Row {
                             id: jr
                             anchors.centerIn: parent
                             spacing: 6
                             Icon { anchors.verticalCenter: parent.verticalCenter; name: jump.modelData.icon; size: 16; color: Theme.tone("action") }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.weight: Font.Medium; text: jump.modelData.title }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; text: jump.modelData.title }
                         }
                         MouseArea {
                             id: jma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -654,7 +655,7 @@ FloatingWindow {
                     Row {
                         spacing: 8
                         Icon { anchors.verticalCenter: parent.verticalCenter; name: cat.modelData.icon; size: 18; color: Theme.tone("action") }
-                        Txt { font.pixelSize: Theme.title; font.weight: Font.Medium; text: cat.modelData.title }
+                        Txt { font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; text: cat.modelData.title }
                     }
                     Flow {
                         width: parent.width
@@ -671,23 +672,23 @@ FloatingWindow {
                                 color: Theme.fill
                                 border.width: 1
                                 border.color: Qt.alpha(cma2.containsMouse ? Theme.tone("action") : Theme.text, cma2.containsMouse ? 0.3 : 0.05)
-                                Behavior on border.color { ColorAnimation { duration: 180 } }
+                                Behavior on border.color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                                 // its icon's colours, glowing from the top corner (inside the rounded corners)
                                 RoundClip {
                                     anchors.fill: parent; radius: card.radius
                                     Glow { app: card.modelData; width: 52; height: 52; x: 18; y: 18; spread: 3; strength: cma2.containsMouse ? 0.5 : 0.22 }
                                     Spotlight { mx: cma2.mouseX; my: cma2.mouseY; on: cma2.containsMouse }
-                                    Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.text, cma2.containsMouse ? 0.025 : 0); Behavior on color { ColorAnimation { duration: 180 } } }
+                                    Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.text, cma2.containsMouse ? 0.025 : 0); Behavior on color { ColorAnimation { duration: Motion.fade(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } } }
                                 }
                                 MouseArea { id: cma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.show(card.modelData) }
                                 // in, one after another; up a little under the pointer
                                 opacity: 0
-                                transform: [Translate { id: cardIn; y: 10 }, Translate { y: cma2.containsMouse ? -3 : 0; Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } } }]
+                                transform: [Translate { id: cardIn; y: 10 }, Translate { y: cma2.containsMouse ? -3 : 0; Behavior on y { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } } }]
                                 Component.onCompleted: cardAppear.start()
                                 ParallelAnimation {
                                     id: cardAppear
-                                    SequentialAnimation { PauseAnimation { duration: card.index * 40 } NumberAnimation { target: card; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic } }
-                                    SequentialAnimation { PauseAnimation { duration: card.index * 40 } NumberAnimation { target: cardIn; property: "y"; to: 0; duration: 380; easing.type: Easing.OutCubic } }
+                                    SequentialAnimation { PauseAnimation { duration: card.index * 40 } NumberAnimation { target: card; property: "opacity"; to: 1; duration: Motion.fade(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                                    SequentialAnimation { PauseAnimation { duration: card.index * 40 } NumberAnimation { target: cardIn; property: "y"; to: 0; duration: Motion.ms(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                 }
                                 Column {
                                     id: cc
@@ -700,7 +701,7 @@ FloatingWindow {
                                     }
                                     Column {
                                         width: parent.width; spacing: 4
-                                        Txt { width: parent.width; font.pixelSize: Theme.title; font.weight: Font.Medium; text: Store.title(card.modelData) }
+                                        Txt { width: parent.width; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; text: Store.title(card.modelData) }
                                         Text {
                                             width: parent.width
                                             wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
@@ -713,14 +714,14 @@ FloatingWindow {
                                         Rectangle {
                                             width: srcT.implicitWidth + 14; height: 20; radius: 10
                                             color: Qt.alpha(Theme.text, 0.06)
-                                            Txt { id: srcT; anchors.centerIn: parent; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: Theme.subtext; text: win.sourceName[win.srcOf(card.modelData).source] }
+                                            Txt { id: srcT; anchors.centerIn: parent; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.subtext; text: win.sourceName[win.srcOf(card.modelData).source] }
                                         }
                                         Rectangle {
                                             visible: card.modelData.installed
                                             width: insT.implicitWidth + 28; height: 20; radius: 10
                                             color: Qt.alpha(Theme.tone("success"), 0.14)
                                             Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 12; color: Theme.tone("success") }
-                                            Txt { id: insT; x: 21; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: Theme.tone("success"); text: "Installed" }
+                                            Txt { id: insT; x: 21; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.tone("success"); text: "Installed" }
                                         }
                                     }
                                     AurNote { app: card.modelData }
@@ -737,7 +738,7 @@ FloatingWindow {
             id: list
             opacity: win.searching ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Motion.fade(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             width: flick.width
             spacing: 10
             Sub {
@@ -774,7 +775,7 @@ FloatingWindow {
                                 topLeftRadius: row.first ? 20 : 0; topRightRadius: row.first ? 20 : 0
                                 bottomLeftRadius: row.last ? 20 : 0; bottomRightRadius: row.last ? 20 : 0
                                 color: Qt.alpha(Theme.text, rma.containsMouse ? 0.035 : 0)
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             }
                             Glow { app: row.modelData; width: 46; height: 46; x: 16; y: 12; spread: 1.6; strength: rma.containsMouse ? 0.45 : 0.15 }
                             Spotlight { mx: rma.mouseX; my: rma.mouseY; on: rma.containsMouse; reach: 320; rTop: row.first ? 20 : 0; rBottom: row.last ? 20 : 0 }
@@ -789,8 +790,8 @@ FloatingWindow {
                                 ScriptAction { script: { row.opacity = 0.0; rowIn.y = 6; } }
                                 PauseAnimation { duration: Math.min(row.index, 10) * 18 }
                                 ParallelAnimation {
-                                    NumberAnimation { target: row; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
-                                    NumberAnimation { target: rowIn; property: "y"; to: 0; duration: 300; easing.type: Easing.OutCubic }
+                                    NumberAnimation { target: row; property: "opacity"; to: 1; duration: Motion.fade(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                                    NumberAnimation { target: rowIn; property: "y"; to: 0; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                                 }
                             }
                             Column {
@@ -805,7 +806,7 @@ FloatingWindow {
                                         spacing: 4
                                         Row {
                                             spacing: 8
-                                            Txt { font.pixelSize: Theme.title; font.weight: Font.Medium; text: row.modelData ? Store.title(row.modelData) : "" }
+                                            Txt { font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; text: row.modelData ? Store.title(row.modelData) : "" }
                                             Sources { app: row.modelData ?? ({ sources: [] }); anchors.verticalCenter: parent.verticalCenter }
                                         }
                                         Sub { width: parent.width; text: row.modelData ? (Store.reason(row.modelData) || row.modelData.best.name) : "" }
@@ -820,6 +821,7 @@ FloatingWindow {
             }
         }
     }
+    EdgeFade { target: flick; color: Theme.frame }
 
     SmoothScroll { id: scroller; view: flick; enabled: !win.detail }
     // a new search starts at the top
@@ -834,7 +836,7 @@ FloatingWindow {
         anchors.fill: parent
         color: Qt.alpha("black", win.detail ? 0.45 : 0)
         visible: color.a > 0.01
-        Behavior on color { ColorAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         MouseArea { anchors.fill: parent; enabled: !!win.detail; onClicked: win.detail = null }
     }
     // the app shown stays while the sheet slides away
@@ -849,7 +851,7 @@ FloatingWindow {
         height: win.height - 24
         y: 12
         x: win.detail ? win.width - width - 12 : win.width + 20
-        Behavior on x { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Motion.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         radius: 26
         color: Theme.fill
         border.width: 1
@@ -905,7 +907,7 @@ FloatingWindow {
                 Row {
                     spacing: 10
                     Go { app: sheet.app ?? ({ sources: [], installed: false, key: "" }) }
-                    Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; text: sheet.app ? "From " + { repo: "the repos", flathub: "Flathub", aur: "the AUR" }[win.srcOf(sheet.app).source] : "" }
+                    Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); text: sheet.app ? "From " + { repo: "the repos", flathub: "Flathub", aur: "the AUR" }[win.srcOf(sheet.app).source] : "" }
                 }
                 AurNote { app: sheet.app ?? ({ key: "", sources: [], best: {} }) }
                 // Editor's choice: only for bead's maintainer (Store.maintainer)
@@ -927,7 +929,7 @@ FloatingWindow {
                             spacing: 8
                             Icon { anchors.verticalCenter: parent.verticalCenter; name: "workspace_premium"; size: 18; fill: 1; color: Theme.tone("warning") }
                             Txt { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.body; font.weight: Font.Medium; text: edBox.note ? "In Editor's choice" : "Editor's choice" }
-                            Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; text: "· only you see this" }
+                            Sub { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: "· only you see this" }
                         }
                         Sub {
                             visible: !edBox.pick
@@ -955,7 +957,7 @@ FloatingWindow {
                                 Keys.onReturnPressed: Store.setEditor(sheet.app, text, true)
                                 Keys.onEscapePressed: win.detail = null
                             }
-                            Sub { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.tiny; text: 109 - noteIn.text.length }
+                            Sub { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); text: 109 - noteIn.text.length }
                         }
                         Row {
                             visible: !!edBox.pick
@@ -985,8 +987,8 @@ FloatingWindow {
                         asynchronous: true
                         opacity: status === Image.Ready ? 1 : 0
                         scale: status === Image.Ready ? 1 : 1.04
-                        Behavior on opacity { NumberAnimation { duration: 400 } }
-                        Behavior on scale { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                        Behavior on scale { NumberAnimation { duration: Motion.ms(700); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     }
                 }
                 // loading: a few soft bars
@@ -999,7 +1001,7 @@ FloatingWindow {
                             required property real modelData
                             width: sc.width * modelData; height: 12; radius: 6
                             color: Qt.alpha(Theme.text, 0.07)
-                            SequentialAnimation on opacity { loops: Animation.Infinite; running: !sheet.ready
+                            SequentialAnimation on opacity { loops: Animation.Infinite; running: (!sheet.ready) && Motion.moves
                                 NumberAnimation { to: 0.4; duration: 700; easing.type: Easing.InOutSine }
                                 NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine } }
                         }
@@ -1032,9 +1034,9 @@ FloatingWindow {
                             required property var modelData
                             width: lkr.implicitWidth + 26; height: 34; radius: 17
                             color: lma.containsMouse ? Qt.alpha(Theme.tone("action"), 0.2) : Qt.alpha(Theme.text, 0.06)
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             scale: lma.pressed ? 0.95 : 1
-                            Behavior on scale { NumberAnimation { duration: 140 } }
+                            Behavior on scale { PressAnimation {} }
                             Row {
                                 id: lkr
                                 anchors.centerIn: parent
@@ -1043,7 +1045,7 @@ FloatingWindow {
                                     anchors.verticalCenter: parent.verticalCenter; size: 16; color: Theme.tone("action")
                                     name: ({ "Website": "public", "Source code": "code", "Report a bug": "bug_report", "Flathub": "storefront", "AUR page": "construction" })[lk.modelData.label] ?? "open_in_new"
                                 }
-                                Txt { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.weight: Font.Medium; text: lk.modelData.label }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; text: lk.modelData.label }
                             }
                             MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.openLink(lk.modelData.url) }
                         }
@@ -1065,7 +1067,7 @@ FloatingWindow {
                             Column {
                                 x: 14; anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 28; spacing: 2
-                                Sub { font.pixelSize: Theme.caption; text: ft.modelData.label }
+                                Sub { font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: ft.modelData.label }
                                 Txt { width: parent.width; font.pixelSize: Theme.body; font.weight: Font.Medium; text: ft.modelData.value }
                             }
                         }

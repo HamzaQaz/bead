@@ -64,10 +64,10 @@ Item {
         readonly property real tilt: big ? -4 : ([-4, 3, -2, 4, -3, 2, -1][slot % 7] ?? 0)
         rotation: lifted ? 0 : tilt
         scale: drag.active ? 0.92 : hov.hovered ? 1.08 : 1
-        Behavior on rotation { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.05 } }
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+        Behavior on rotation { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.05 } }
+        Behavior on scale { enabled: Motion.moves; SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
         opacity: drag.active ? 0.4 : 1
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
         // a soft shadow under the card
         Rectangle {
@@ -101,7 +101,7 @@ Item {
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 4
-                font.family: Theme.font; font.pixelSize: Theme.tiny
+                font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny)
                 lineHeight: 0.95
                 color: Theme.text
             }
@@ -121,7 +121,7 @@ Item {
                     visible: t.modelData.kind !== "folder" && text !== ""
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.extOf(t.modelData.name)
-                    font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium
+                    font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium
                     color: Theme.text
                 }
             }
@@ -178,8 +178,8 @@ Item {
         columns: root.perRow
         spacing: root.gap
         // new things pop in; the rest make room
-        add: Transition { NumberAnimation { property: "scale"; from: 0.4; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-        move: Transition { NumberAnimation { properties: "x,y"; duration: 320; easing.type: Easing.OutCubic } }
+        add: Transition { NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+        move: Transition { NumberAnimation { properties: "x,y"; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
 
         // the drop slot, while something hovers the island
         Rectangle {
@@ -191,7 +191,7 @@ Item {
             border.color: Qt.alpha(Theme.tone("action"), 0.7)
             Icon { anchors.centerIn: parent; name: "add"; size: 26; color: Theme.tone("action") }
             SequentialAnimation on scale {
-                running: root.dropping; loops: Animation.Infinite
+                running: (root.dropping) && Motion.moves; loops: Animation.Infinite
                 NumberAnimation { to: 1.07; duration: 520; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 0.97; duration: 520; easing.type: Easing.InOutSine }
             }
@@ -209,7 +209,7 @@ Item {
         y: root.pad + (root.tile - 32) / 2
         width: 32; height: 32; radius: 16
         color: clearHov.hovered ? Qt.alpha(Theme.tone("error"), 0.2) : Qt.alpha(Theme.text, 0.06)
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Icon { anchors.centerIn: parent; name: "delete_sweep"; size: 18; color: clearHov.hovered ? Theme.tone("error") : Theme.subtext }
         HoverHandler { id: clearHov; cursorShape: Qt.PointingHandCursor; onHoveredChanged: root.hoveredName = hovered ? "Clear the shelf" : "" }
         TapHandler { onTapped: Shelf.clear() }
@@ -224,6 +224,7 @@ Item {
         rise: 5
         font.family: Theme.font
         font.pixelSize: Theme.caption
+        font.letterSpacing: Theme.track(Theme.caption)
         color: root.dropping ? Theme.tone("action") : root.hoveredName ? Theme.text : Theme.subtext
         text: root.caption
     }
@@ -243,19 +244,13 @@ Item {
             width: parent.width - x - root.pad
             spacing: 4
             Label { width: parent.width; elide: Text.ElideMiddle; text: Shelf.moment?.name ?? ""; font.pixelSize: Theme.body; color: Theme.text }
-            Label { text: "Drag it anywhere, or keep it"; font.pixelSize: Theme.caption; color: Theme.subtext }
+            Label { text: "Drag it anywhere, or keep it"; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.subtext }
             Row {
                 spacing: 8
                 topPadding: 4
                 Action { text: "Keep"; glyph: "inventory_2"; onHit: Shelf.keepMoment() }
             }
         }
-        // the seconds left, running down (held while you're on it)
-        Rectangle {
-            x: root.pad; y: parent.height - 6
-            width: (parent.width - root.pad * 2) * Shelf.momentLeft
-            height: 2; radius: 1
-            color: Qt.alpha(Theme.tone("action"), 0.6)
-        }
+        // the seconds left run round the island's edge (Island.qml, momentEdge)
     }
 }

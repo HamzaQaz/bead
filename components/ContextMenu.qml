@@ -88,8 +88,8 @@ PopupWindow {
         }
         ParallelAnimation {
             running: true
-            NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Motion.ms(130) }
-            NumberAnimation { target: card; property: "scale"; from: 0.94; to: 1; duration: Motion.ms(200); easing.type: Easing.OutBack }
+            NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Motion.fade(130); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+            NumberAnimation { target: card; property: "scale"; from: 0.96; to: 1; duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         }
 
         Column {
@@ -104,7 +104,7 @@ PopupWindow {
                 Row {
                     x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "chevron_left"; size: 16; color: Theme.subtext }
-                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: Theme.subtext; text: pop.stack.length ? pop.stack[pop.stack.length - 1].title : "" }
+                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.subtext; text: pop.stack.length ? pop.stack[pop.stack.length - 1].title : "" }
                 }
                 MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pop.back() }
             }
@@ -159,7 +159,7 @@ PopupWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: list.width - 54 - (keysT.visible ? keysT.implicitWidth + 8 : 0) - (row.modelData.sub ? 18 : 0)
                                 elide: Text.ElideRight
-                                font.family: Theme.font; font.pixelSize: Theme.small
+                                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                                 font.weight: row.modelData.checked ? Font.Medium : Font.Normal
                                 color: row.modelData.danger ? Theme.tone("error") : Theme.text
                                 text: row.modelData.t ?? ""
@@ -169,7 +169,7 @@ PopupWindow {
                             id: keysT
                             visible: !!row.modelData.keys && !row.modelData.sub
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                            font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.subtext
+                            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.subtext
                             text: row.modelData.keys ?? ""
                         }
                         Icon {
@@ -199,7 +199,7 @@ PopupWindow {
                 visible: pop.rows.length === 0
                 width: list.width; height: 32
                 verticalAlignment: Text.AlignVCenter; leftPadding: 10
-                font.family: Theme.font; font.pixelSize: Theme.small; color: Theme.subtext
+                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); color: Theme.subtext
                 text: pop.level.handle ? "Nothing in this menu" : "Nothing to do here"
             }
         }

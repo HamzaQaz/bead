@@ -23,6 +23,8 @@ Out (JSON lines): {"level": x} | {"partial": "..."} | {"state": "transcribing"} 
                  its modifier (Super) is down, and typed letters would become
                  shortcuts. `free` also makes it hands-free: it stops by itself
                  after ~2 s of quiet (longer if you pause longer between words)
+--model PATH     the whisper model for whisper-cli (else $BEAD_DICTATE_MODEL,
+                 else base.en); --lang CODE what you speak, "auto" to detect
 --until-silence  hands-free: stop by itself about a second after you finish
                  speaking (and give up if nothing is said within 8 s)
 Only the Python standard library is used.
@@ -208,6 +210,9 @@ class Live:
 
 
 def main():
+    global MODEL
+    MODEL = arg("--model") or MODEL
+    lang = arg("--lang") or "en"
     server = arg("--server")
     partials = server and "--partials" in sys.argv
     typing = not os.environ.get("BEAD_DICTATE_DRY") and "--no-type" not in sys.argv
@@ -379,7 +384,7 @@ def main():
                 w.setframerate(RATE)
                 w.writeframes(bytes(frames))
             r = subprocess.run(
-                [wbin, "-m", MODEL, "-f", wav_path, "-l", "en", "-nt", "-np",
+                [wbin, "-m", MODEL, "-f", wav_path, "-l", lang, "-nt", "-np",
                  "-t", str(min(4, os.cpu_count() or 4))],
                 capture_output=True, text=True, timeout=60)
             if r.returncode != 0:

@@ -34,11 +34,13 @@ var SCHEMA = [
 
     // ── motion ──
     b("motion", "Animation", "motionOn", "Animations", true, "Off: things change at once"),
+    b("motion", "Animation", "reduceMotion", "Reduce motion", false, "Things fade instead of moving or bouncing. Also on when your system asks for less animation"),
     n("motion", "Animation", "speed", "Speed", 1, 0.5, 2, 0.1, "×", "Higher is faster"),
     n("motion", "Animation", "bounce", "Bounce", 1, 0, 2, 0.1, "×", "0 settles without overshoot, 2 is extra springy"),
     b("motion", "Details", "ripple", "Colour ripple", true, "A new wallpaper's colours ripple out from the island"),
     b("motion", "Details", "trayPop", "Pinned apps pop in", true, "Pinning a tray app grows the bar's pill"),
     b("motion", "Details", "hoverGrow", "Buttons react to hover", true, "The bar's buttons lift a little under the pointer"),
+    b("motion", "Details", "bootSound", "Chime at login", true, "A soft chord as the desktop first appears (not when bead restarts)"),
 
     // ── island ──
     n("island", "Resting", "islandRestH", "Height", 34, 26, 44, 1, "px"),
@@ -61,6 +63,8 @@ var SCHEMA = [
     n("island", "Pop-ups on the island", "islandNotifMs", "Notification time", 3500, 1500, 8000, 250, "ms"),
     n("island", "Pop-ups on the island", "islandNotifW", "Notification width", 400, 320, 560, 10, "px"),
     b("island", "Pop-ups on the island", "islandLevels", "Volume and brightness", true),
+    b("island", "Pop-ups on the island", "islandUsb", "USB devices", true, "When one is plugged in or pulled out"),
+    b("island", "Pop-ups on the island", "islandUsbSound", "USB sound", true, "A soft tone: rising in, falling out"),
     n("island", "Pop-ups on the island", "islandLevelMs", "Level time", 1600, 800, 4000, 100, "ms"),
     n("island", "Pop-ups on the island", "islandLevelW", "Level width", 330, 240, 440, 10, "px"),
     b("island", "Pop-ups on the island", "islandWorkspaces", "Workspace switches", true),

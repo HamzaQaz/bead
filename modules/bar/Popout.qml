@@ -46,7 +46,7 @@ Item {
             property Translate t
             property int delay
             PauseAnimation { duration: sa.delay }
-            NumberAnimation { target: sa.t; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            NumberAnimation { target: sa.t; property: "y"; to: 0; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             onFinished: destroy()
         }
     }
@@ -60,14 +60,14 @@ Item {
             let t = null;
             for (let j = 0; j < c.transform.length; j++) if (c.transform[j].objectName === "slide") t = c.transform[j];
             if (!t) { t = slideC.createObject(c, { objectName: "slide" }); c.transform = [t]; }
-            t.y = 14 + Math.min(n, 8) * 2;
-            slideAnimC.createObject(root, { t: t, delay: Math.min(n, 10) * 28 }).start();
+            t.y = 8 + Math.min(n, 6);
+            slideAnimC.createObject(root, { t: t, delay: Math.min(n, 8) * 22 }).start();
             n++;
         }
     }
 
     property real progress: open ? 1 : 0
-    Behavior on progress { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+    Behavior on progress { NumberAnimation { duration: root.open ? Motion.panel : Motion.leave; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.drawer } }
 
     y: bodyY - topExt
     width: bodyW * progress + (dockTop || dockBottom ? r : 0)
@@ -75,8 +75,8 @@ Item {
     clip: true
     visible: progress > 0.001
     // moving between panels glides; opening starts in place
-    Behavior on y { enabled: root.progress > 0.99; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: root.progress > 0.99; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on y { enabled: root.progress > 0.99; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+    Behavior on height { enabled: root.progress > 0.99; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
     Shape {
         anchors.fill: parent

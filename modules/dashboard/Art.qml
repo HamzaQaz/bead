@@ -10,7 +10,8 @@ Item {
     id: root
     property url source: ""
     property real radius: 12
-    readonly property bool ready: a.status === Image.Ready || b.status === Image.Ready
+    // the cover in front is loaded (the other layer may still hold the last track's)
+    readonly property bool ready: String(source) !== "" && (frontA ? a : b).status === Image.Ready
 
     // which layer is in front; the other loads the next cover
     property bool frontA: true
@@ -18,6 +19,8 @@ Item {
     onSourceChanged: {
         const back = frontA ? b : a;
         if (String((frontA ? a : b).source) === String(source)) return;
+        // no cover: the last one fades away and the note shows, not a stale cover
+        if (String(source) === "") { back.source = ""; frontA = !frontA; return; }
         // the back one may hold this cover already (going back to the one
         // before): its status won't change, so bring it forward now
         if (String(back.source) === String(source) && back.status === Image.Ready) { frontA = !frontA; return; }
@@ -36,8 +39,8 @@ Item {
         z: front ? 1 : 0
         opacity: front ? 1 : 0
         scale: front ? 1 : 1.04
-        Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         Image {
             id: img
             anchors.fill: parent

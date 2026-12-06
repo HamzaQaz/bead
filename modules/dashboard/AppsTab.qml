@@ -96,6 +96,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.font
                         font.pixelSize: Theme.tiny
+                        font.letterSpacing: Theme.track(Theme.tiny)
                         color: Theme.subtext
                         text: [app.modelData.source === "flathub" ? "Flatpak" : app.modelData.pkg, Pkgs.size(app.modelData.size),
                                Pkgs.ago(app.modelData.used, root.now)].filter(Boolean).join(" · ")
@@ -120,6 +121,7 @@ Item {
                 }
             }
         }
+        EdgeFade { target: view }
     }
 
     // ── updates, and getting more ──
@@ -148,6 +150,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 color: Updates.restart ? Theme.tone("warning") : Theme.subtext
                 text: !Updates.checked ? "Looks a couple of minutes after start, then every 3 hours." : Updates.count === 0 ? "Looks every 3 hours."
                     : [Updates.repo.length ? Updates.repo.length + " repo" : "", Updates.aur.length ? Updates.aur.length + " AUR" : "", Updates.flatpak.length ? Updates.flatpak.length + " Flatpak" : ""].filter(Boolean).join(" · ")
@@ -165,6 +168,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 color: Theme.subtext
                 text: "The App Store: the repos, Flathub and the AUR in one search, with picks by category."
             }

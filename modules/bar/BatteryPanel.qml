@@ -40,7 +40,6 @@ PanelColumn {
                 height: parent.height
                 radius: 3
                 color: g.low ? Theme.tone("error") : g.charging ? Theme.tone("success") : Theme.text
-                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
             }
         }
     }

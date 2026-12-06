@@ -45,13 +45,13 @@ Item {
         maskThresholdMin: 0.5
         maskSpreadAtMin: 1.0
         opacity: root.ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 450 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(450); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
     }
     Rectangle {
         anchors.fill: parent
         radius: root.radius
         opacity: root.ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 450 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fade(450); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.alpha(Theme.frame, Math.min(0.9, root.veil * 1.2)) }
             GradientStop { position: 1; color: Qt.alpha(Theme.frame, Math.min(0.95, root.veil * 1.75)) }

@@ -28,13 +28,13 @@ Item {
     SequentialAnimation {
         id: trackSwap
         ParallelAnimation {
-            NumberAnimation { target: root; property: "textX"; to: -18; duration: 140; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "textOp"; to: 0; duration: 140 }
+            NumberAnimation { target: root; property: "textX"; to: -10; duration: Motion.ms(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+            NumberAnimation { target: root; property: "textOp"; to: 0; duration: Motion.ms(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         }
-        ScriptAction { script: { root.title = root.player?.trackTitle || "Nothing playing"; root.artist = root.player?.trackArtist ?? ""; root.album = root.player?.trackAlbum ?? ""; root.textX = 22; } }
+        ScriptAction { script: { root.title = root.player?.trackTitle || "Nothing playing"; root.artist = root.player?.trackArtist ?? ""; root.album = root.player?.trackAlbum ?? ""; root.textX = 12; } }
         ParallelAnimation {
-            NumberAnimation { target: root; property: "textX"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
-            NumberAnimation { target: root; property: "textOp"; to: 1; duration: 260 }
+            NumberAnimation { target: root; property: "textX"; to: 0; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+            NumberAnimation { target: root; property: "textOp"; to: 1; duration: Motion.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         }
     }
 
@@ -59,7 +59,7 @@ Item {
                 source: root.player?.trackArtUrl ?? ""
                 // breathes in a little while paused
                 scale: root.player?.isPlaying ? 1 : 0.93
-                Behavior on scale { SpringAnimation { spring: 3.5; damping: 0.28; epsilon: 0.002 } }
+                Behavior on scale { enabled: Motion.moves; SpringAnimation { spring: 3.5; damping: 0.28; epsilon: 0.002 } }
             }
 
             Column {
@@ -82,11 +82,12 @@ Item {
                             height: 24
                             radius: 12
                             color: Qt.alpha(Theme.text, current ? 0.16 : chipMa.containsMouse ? 0.1 : 0.05)
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             Label {
                                 id: chipText
                                 anchors.centerIn: parent
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 font.weight: Font.Medium
                                 color: chip.current ? Theme.text : Theme.subtext
                                 text: chip.modelData.identity
@@ -106,6 +107,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.font
                         font.pixelSize: Theme.heading
+                        font.letterSpacing: Theme.track(Theme.heading)
                         font.weight: Font.DemiBold
                         color: Theme.text
                         text: root.title
@@ -157,6 +159,7 @@ Item {
                         width: 30
                         horizontalAlignment: Text.AlignRight
                         font.pixelSize: Theme.caption
+                        font.letterSpacing: Theme.track(Theme.caption)
                         font.features: { "tnum": 1 }
                         text: Math.round((root.player?.volume ?? 0) * 100) + "%"
                     }

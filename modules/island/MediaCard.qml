@@ -73,6 +73,7 @@ Item {
             elide: Text.ElideRight
             font.family: Theme.font
             font.pixelSize: Theme.title
+            font.letterSpacing: Theme.track(Theme.title)
             font.weight: Font.Medium
             color: Theme.text
             text: root.player?.trackTitle ?? ""
@@ -82,6 +83,7 @@ Item {
             visible: text !== ""
             elide: Text.ElideRight
             font.pixelSize: Theme.small
+            font.letterSpacing: Theme.track(Theme.small)
             text: root.player?.trackArtist ?? ""
         }
     }
@@ -107,9 +109,9 @@ Item {
                 radius: width / 2
                 opacity: modelData.ok ? 1 : 0.35
                 color: modelData.main ? Theme.tone("action") : Qt.alpha(Theme.text, cma.containsMouse ? 0.1 : 0)
-                scale: cma.pressed ? 0.9 : 1
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 150 } }
+                scale: cma.pressed ? 0.92 : 1
+                Behavior on scale { PressAnimation {} }
+                Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                 Icon { anchors.fill: parent; name: cb.modelData.g; size: cb.modelData.main ? 22 : 20; fill: 1; color: cb.modelData.main ? Theme.frame : Theme.text }
                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (cb.modelData.ok) cb.modelData.go() }
             }
@@ -134,7 +136,7 @@ Item {
         if (ownVolume) root.player.volume = v; else Audio.setVolume(v);
     }
     property real volT: volHide.running ? 1 : 0
-    Behavior on volT { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on volT { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
     Timer { id: volHide; interval: 1200 }
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -177,6 +179,7 @@ Item {
                 visible: lr.lead !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: Theme.caption
+                font.letterSpacing: Theme.track(Theme.caption)
                 font.features: { "tnum": 1 }
                 text: lr.lead
             }
@@ -190,7 +193,7 @@ Item {
             height: lr.thick ? 6 : 4
             radius: height / 2
             color: Qt.alpha(Theme.text, 0.12)
-            Behavior on height { NumberAnimation { duration: 120 } }
+            Behavior on height { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Rectangle {
                 height: parent.height
                 radius: parent.radius
@@ -205,6 +208,7 @@ Item {
             width: 34
             horizontalAlignment: Text.AlignRight
             font.pixelSize: Theme.caption
+            font.letterSpacing: Theme.track(Theme.caption)
             font.features: { "tnum": 1 }
             text: lr.trail
         }

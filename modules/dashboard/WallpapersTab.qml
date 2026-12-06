@@ -32,7 +32,7 @@ Item {
         width: chipRow.implicitWidth + 24
         radius: 15
         color: on ? Theme.tone("action") : Qt.alpha(Theme.text, cma.containsMouse ? 0.11 : 0.06)
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Row {
             id: chipRow
             anchors.centerIn: parent
@@ -40,7 +40,7 @@ Item {
             Icon { visible: chip.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; name: chip.glyph; size: 16; fill: 1; color: chip.on ? Theme.frame : Theme.text }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
                 color: chip.on ? Theme.frame : Theme.text
                 text: chip.label
             }
@@ -64,6 +64,7 @@ Item {
             width: Math.min(implicitWidth, 300)
             elide: Text.ElideRight
             font.pixelSize: Theme.small
+            font.letterSpacing: Theme.track(Theme.small)
             text: Wallpaper.busy ? "Switching…" : root.cur ? "Now: " + (root.cur.title ?? root.cur.name) : ""
         }
         Chip { glyph: "shuffle"; label: "Shuffle"; onHit: Wallpaper.random(root.filter) }
@@ -120,7 +121,7 @@ Item {
         }
         // a flick or drag settles on a whole column
         onMovementEnded: { slide.to = snapped(contentX); slide.restart(); }
-        NumberAnimation { id: slide; target: grid; property: "contentX"; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { id: slide; target: grid; property: "contentX"; duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
         onCountChanged: showCurrent()
         onVisibleChanged: if (visible) showCurrent()
 
@@ -159,8 +160,8 @@ Item {
                     maskThresholdMin: 0.5
                     maskSpreadAtMin: 1
                 }
-                scale: ma.pressed ? 0.96 : ma.containsMouse ? 1.02 : 1
-                Behavior on scale { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.002 } }
+                scale: ma.pressed ? 0.98 : ma.containsMouse ? 1.02 : 1
+                Behavior on scale { PressAnimation {} }
 
                 Image {
                     anchors.fill: parent
@@ -174,7 +175,7 @@ Item {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                     height: 26
                     opacity: ma.containsMouse || cell.on ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                     gradient: Gradient {
                         GradientStop { position: 0; color: "transparent" }
                         GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) }
@@ -183,7 +184,7 @@ Item {
                         x: 8; width: parent.width - 16
                         anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                         elide: Text.ElideRight
-                        font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                        font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                         color: "white"
                         text: cell.live ? cell.modelData.title : cell.modelData.name
                     }

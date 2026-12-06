@@ -108,7 +108,7 @@ FloatingWindow {
         // arriving after the window's up (a saved preset, a network, a device): it
         // grows in; leave() shrinks it away before it's removed
         property real grow: 1
-        Behavior on grow { id: growB; NumberAnimation { duration: Motion.ms(300); easing.type: Easing.OutCubic } }
+        Behavior on grow { id: growB; NumberAnimation { duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         Component.onCompleted: if (win.settled) { growB.enabled = false; grow = 0; growB.enabled = true; grow = 1; }
         property var _after: null
         function leave(after: var): void { _after = after; grow = 0; leaveTimer.start(); }
@@ -133,7 +133,7 @@ FloatingWindow {
             width: parent.width - 36 - slot.width - 12
             spacing: 2
             Text { width: parent.width; wrapMode: Text.WordWrap; font.family: Theme.font; font.pixelSize: Theme.body; font.weight: Font.Medium; color: Theme.text; text: st.label }
-            Label { visible: st.hint !== ""; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: Theme.caption; text: st.hint }
+            Label { visible: st.hint !== ""; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: st.hint }
         }
         Item {
             id: slot
@@ -157,7 +157,7 @@ FloatingWindow {
         Text {
             visible: grp.title !== ""
             leftPadding: 4
-            font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+            font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
             color: Theme.subtext
             text: grp.title
         }
@@ -193,7 +193,7 @@ FloatingWindow {
                 spacing: 12
                 Icon { anchors.verticalCenter: parent.verticalCenter; name: pg.info.g; size: 19; color: Theme.tone("action") }
                 Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.body; font.weight: Font.Medium; color: Theme.text; text: pg.info.t }
-                Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; text: pg.info.d }
+                Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: pg.info.d }
             }
             Icon { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; name: "chevron_right"; size: 18; color: Theme.subtext }
             MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.go(pg.pid) }
@@ -254,7 +254,7 @@ FloatingWindow {
         signal moved(real v)
         spacing: 12
         Slider { width: 220; anchors.verticalCenter: parent.verticalCenter; value: lv.value; dim: lv.dim; onMoved: v => lv.moved(v); onNudged: d => lv.moved(Math.max(0, Math.min(1, lv.value + d * 0.05))) }
-        Text { width: 52; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; font.family: Theme.font; font.pixelSize: Theme.small; font.features: { "tnum": 1 }; color: Theme.subtext; text: lv.shown }
+        Text { width: 52; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.features: { "tnum": 1 }; color: Theme.subtext; text: lv.shown }
     }
     // a choice among a list (devices): the one in use has a check
     component Pick: Setting {
@@ -288,7 +288,7 @@ FloatingWindow {
             id: fin
             x: 12; width: parent.width - 24
             anchors.verticalCenter: parent.verticalCenter
-            font.family: Theme.font; font.pixelSize: Theme.small
+            font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
             color: Theme.text
             clip: true
             selectionColor: Qt.alpha(Theme.tone("action"), 0.4)
@@ -313,7 +313,7 @@ FloatingWindow {
         color: Qt.alpha(Theme.text, open ? 0.12 : dda.containsMouse ? 0.1 : 0.06)
         border.width: open ? 1.5 : 0
         border.color: Theme.tone("action")
-        Behavior on color { ColorAnimation { duration: Motion.ms(120) } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Row {
             id: ddRow
             x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -323,7 +323,7 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, 170)
                 elide: Text.ElideRight
-                font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium
+                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
                 color: dd.picked.length ? Theme.text : Theme.subtext
                 text: dd.label
             }
@@ -332,7 +332,7 @@ FloatingWindow {
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
             name: "expand_more"; size: 16; color: Theme.subtext
             rotation: dd.open ? 180 : 0
-            Behavior on rotation { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+            Behavior on rotation { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
         }
         MouseArea { id: dda; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dd.open ? win.closeMenu() : win.openMenu(dd) }
     }
@@ -345,11 +345,11 @@ FloatingWindow {
         signal hit()
         width: cr.implicitWidth + (text ? 20 : 12); height: 26; radius: 13
         color: on ? Theme.tone("action") : Qt.alpha(Theme.text, cma.containsMouse ? 0.11 : 0.06)
-        Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
+        Behavior on color { ColorAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
         Row {
             id: cr; anchors.centerIn: parent; spacing: 5
             Icon { visible: cp.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; name: cp.glyph; size: 15; fill: cp.on ? 1 : 0; color: cp.on ? Theme.frame : Theme.text }
-            Text { visible: cp.text !== ""; anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium; color: cp.on ? Theme.frame : Theme.text; text: cp.text }
+            Text { visible: cp.text !== ""; anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium; color: cp.on ? Theme.frame : Theme.text; text: cp.text }
         }
         MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cp.hit() }
     }
@@ -365,7 +365,7 @@ FloatingWindow {
         Row {
             id: wr; anchors.centerIn: parent; spacing: 6
             Icon { visible: wd.glyph !== ""; anchors.verticalCenter: parent.verticalCenter; name: wd.glyph; size: 15; color: wd.accent ? Theme.tone("action") : Theme.text }
-            Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: wd.accent ? Theme.tone("action") : Theme.text; text: wd.text }
+            Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: wd.accent ? Theme.tone("action") : Theme.text; text: wd.text }
         }
         MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wd.hit() }
     }
@@ -407,7 +407,7 @@ FloatingWindow {
                     onMoved: f => Look.set(op.o.k, op.o.min + f * (op.o.max - op.o.min))
                     onNudged: d => Look.set(op.o.k, op.val + d * op.o.step)
                 }
-                Text { width: 58; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; font.family: Theme.font; font.pixelSize: Theme.small; font.features: { "tnum": 1 }; color: Theme.subtext; text: op.o.type === "num" ? win.shownValue(op.o, op.val) : "" }
+                Text { width: 58; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.features: { "tnum": 1 }; color: Theme.subtext; text: op.o.type === "num" ? win.shownValue(op.o, op.val) : "" }
             }
             // a colour: the wallpaper's, a swatch, or your own hex
             Row {
@@ -417,7 +417,7 @@ FloatingWindow {
                 Rectangle {
                     width: 46; height: 22; radius: 11
                     color: op.val === "" ? Theme.tone("action") : Qt.alpha(Theme.text, 0.06)
-                    Text { anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: op.val === "" ? Theme.frame : Theme.text; text: "Auto" }
+                    Text { anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: op.val === "" ? Theme.frame : Theme.text; text: "Auto" }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Look.set(op.o.k, "") }
                 }
                 Repeater {
@@ -431,7 +431,7 @@ FloatingWindow {
                         border.width: op.val === modelData ? 2 : 0
                         border.color: Theme.text
                         scale: swa.containsMouse ? 1.15 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                         MouseArea { id: swa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Look.set(op.o.k, sw.modelData) }
                     }
                 }
@@ -558,7 +558,7 @@ FloatingWindow {
                             topPadding: entry.index === 0 ? 4 : 14
                             bottomPadding: 6
                             leftPadding: 12
-                            font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                             color: Qt.alpha(Theme.text, 0.45)
                             text: entry.modelData.s.toUpperCase()
                         }
@@ -567,7 +567,7 @@ FloatingWindow {
                             height: 40
                             radius: 12
                             color: entry.on ? Qt.alpha(Theme.tone("action"), 0.16) : Qt.alpha(Theme.text, ema.containsMouse ? 0.05 : 0)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             Rectangle {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 width: 26; height: 26; radius: 8
@@ -626,7 +626,7 @@ FloatingWindow {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    Text { font.family: Theme.font; font.pixelSize: Theme.heading; font.weight: Font.DemiBold; color: Theme.text; text: win.searching ? "Search" : win.cur.t }
+                    Text { font.family: Theme.font; font.pixelSize: Theme.heading; font.letterSpacing: Theme.track(Theme.heading); font.weight: Font.DemiBold; color: Theme.text; text: win.searching ? "Search" : win.cur.t }
                     Label { font.pixelSize: Theme.small; text: win.searching ? "Settings matching “" + SettingsApp.query.trim() + "”" : win.cur.d }
                 }
             }
@@ -918,7 +918,7 @@ FloatingWindow {
                                     spacing: 5
                                     readonly property var p: Widgets.preview ?? ({ value: "", tone: "" })
                                     Icon { anchors.verticalCenter: parent.verticalCenter; name: pv.p.icon || nw.tpl.icon; size: 16; fill: 1; color: pv.p.tone ? Theme.tone(pv.p.tone) : Theme.subtext }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: Theme.text; text: pv.p.value }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.text; text: pv.p.value }
                                 }
                             }
                             Word { anchors.verticalCenter: parent.verticalCenter; text: "Try it"; glyph: "play_arrow"; onHit: Widgets.test(nw.tid, nw.draft) }
@@ -1007,7 +1007,7 @@ FloatingWindow {
                 Text {
                     visible: win.lookNote !== "" && !win.searching
                     leftPadding: 4
-                    font.family: Theme.font; font.pixelSize: Theme.small; color: Theme.tone("action")
+                    font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); color: Theme.tone("action")
                     text: win.lookNote
                 }
             }
@@ -1043,7 +1043,7 @@ FloatingWindow {
                         visible: !win.searching
                         spacing: 10
                         Word { text: "Reset this page"; glyph: "restart_alt"; onHit: Look.resetPage(cp.modelData.id) }
-                        Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small
+                        Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                             text: { const n = L.changed(Look.v, cp.modelData.id).length; return n ? n + (n === 1 ? " change" : " changes") + " from bead's defaults" : "All at bead's defaults"; } }
                     }
                 }
@@ -1314,12 +1314,12 @@ FloatingWindow {
                                 border.width: 1
                                 border.color: Qt.alpha(Theme.text, 0.1)
                                 scale: win.sizePick ? Number(win.sizePick) / Settings.scale : 1
-                                Behavior on scale { SpringAnimation { spring: 4; damping: 0.36; epsilon: 0.002 } }
+                                Behavior on scale { enabled: Motion.moves; SpringAnimation { spring: 4; damping: 0.36; epsilon: 0.002 } }
                                 Row {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "music_note"; size: 14; fill: 1; color: Theme.tone("action") }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium; color: Theme.text; text: "The island" }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium; color: Theme.text; text: "The island" }
                                 }
                             }
                             Action { accent: true; text: "Apply · restarts bead"; glyph: "restart_alt"; onHit: win.applySize() }
@@ -1508,6 +1508,67 @@ FloatingWindow {
                         Action { visible: Voice.warm; text: "Unload"; glyph: "eject"; onHit: Voice.unload() }
                     }
                 }
+                // the speech model dictation (and voice commands) transcribe with
+                Group {
+                    title: "Dictation model"
+                    Repeater {
+                        model: SpeechModels.models
+                        Setting {
+                            id: sm
+                            required property var modelData
+                            required property int index
+                            readonly property bool inUse: SpeechModels.current?.id === modelData.id
+                            readonly property bool loading: SpeechModels.fetching === modelData.id
+                            label: modelData.name
+                            hint: (modelData.bytes >= 1e9 ? (modelData.bytes / 1e9).toFixed(1) + " GB" : Math.round(modelData.bytes / 1e6) + " MB")
+                                + (modelData.lang === "en" ? " · English" : " · Any language") + " · " + modelData.note
+                            words: "dictation speech model whisper " + modelData.id + (modelData.recommended ? " recommended" : "")
+                            last: index === SpeechModels.models.length - 1 && !SpeechModels.error
+                            clickable: !loading && !inUse
+                            onClicked: SpeechModels.pick(modelData.id)
+                            Row {
+                                spacing: 10
+                                Rectangle {
+                                    visible: sm.modelData.recommended === true
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: rec.implicitWidth + 14; height: 20; radius: 10
+                                    color: Qt.alpha(Theme.tone("action"), 0.16)
+                                    Text { id: rec; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); font.weight: Font.Medium; color: Theme.tone("action"); text: "Recommended" }
+                                }
+                                // downloading: how far, and a way to stop
+                                Text {
+                                    visible: sm.loading
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.features: { "tnum": 1 }
+                                    color: Theme.subtext
+                                    text: Math.round(SpeechModels.progress * 100) + "%"
+                                }
+                                Btn { visible: sm.loading; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; glyph: "close"; onHit: SpeechModels.cancel() }
+                                // not here yet: picking it downloads it
+                                Item {
+                                    visible: !sm.loading && !sm.modelData.present
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 24; height: 24
+                                    Icon { anchors.centerIn: parent; name: "download"; size: 18; color: Theme.subtext }
+                                }
+                                Rectangle {
+                                    visible: !sm.loading && sm.modelData.present
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 24; height: 24; radius: 12
+                                    color: sm.inUse ? Theme.tone("action") : "transparent"
+                                    border.width: sm.inUse ? 0 : 2
+                                    border.color: Qt.alpha(Theme.text, 0.25)
+                                    Icon { anchors.centerIn: parent; visible: sm.inUse; name: "check"; size: 16; color: Theme.frame }
+                                }
+                            }
+                        }
+                    }
+                    Setting {
+                        visible: SpeechModels.error !== ""
+                        label: "Download failed"; hint: SpeechModels.error; last: true
+                        Action { text: "Dismiss"; glyph: "close"; onHit: SpeechModels.error = "" }
+                    }
+                }
             }
 
             // ── Keyboard shortcuts ──
@@ -1540,6 +1601,7 @@ FloatingWindow {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.caption
+                    font.letterSpacing: Theme.track(Theme.caption)
                     text: "These are bead's own keys, as the installer set them up. Ones you've changed or added in Hyprland's config aren't listed."
                 }
             }
@@ -1585,7 +1647,7 @@ FloatingWindow {
                                     required property string modelData
                                     width: pk.implicitWidth + 18; height: 26; radius: 13
                                     color: Qt.alpha(Theme.text, 0.06)
-                                    Text { id: pk; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.text; text: parent.modelData.split(" ")[0] }
+                                    Text { id: pk; anchors.centerIn: parent; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.text; text: parent.modelData.split(" ")[0] }
                                 }
                             }
                         }
@@ -1648,6 +1710,7 @@ FloatingWindow {
             }
         }
     }
+    EdgeFade { target: scroller; color: Theme.frame }
 
     // ── a dropdown's ddMenu, over everything; a click outside or scrolling closes it ──
     Item {
@@ -1679,8 +1742,8 @@ FloatingWindow {
             transformOrigin: Item.Top
             ParallelAnimation {
                 id: pop
-                NumberAnimation { target: ddMenu; property: "opacity"; from: 0; to: 1; duration: Motion.ms(140) }
-                NumberAnimation { target: ddMenu; property: "scale"; from: 0.94; to: 1; duration: Motion.ms(200); easing.type: Easing.OutBack }
+                NumberAnimation { target: ddMenu; property: "opacity"; from: 0; to: 1; duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                NumberAnimation { target: ddMenu; property: "scale"; from: 0.96; to: 1; duration: Motion.ms(180); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
             }
             MouseArea { anchors.fill: parent }   // clicks between rows stay in the ddMenu
             ListView {
@@ -1703,7 +1766,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: mi.width - 54 - (mi.modelData.g ? 24 : 0)
                             elide: Text.ElideRight
-                            font.family: mi.modelData.font ?? Theme.font; font.pixelSize: Theme.small
+                            font.family: mi.modelData.font ?? Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                             font.weight: mi.ticked ? Font.Medium : Font.Normal
                             color: Theme.text
                             text: mi.modelData.t

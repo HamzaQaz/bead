@@ -8,7 +8,7 @@ import qs.services
 
 // Timers and the stopwatch. On the left a dial to set one (drag round it or
 // scroll; past an hour in 5-minute steps), an optional name, presets and the
-// stopwatch. On the right everything running, each with pause / resume (a
+// stopwatch. On the right a focus session (Pomodoro), then everything running, each with pause / resume (a
 // morphing play/pause), +1 min or lap, and stop; laps under the stopwatch.
 Row {
     id: root
@@ -39,7 +39,7 @@ Row {
             width: 172; height: 172
             // what the ring shows: the minutes within the hour, eased
             property real shown: quick.mins > 60 ? 1 : quick.mins / 60
-            Behavior on shown { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.001 } }
+            Behavior on shown { enabled: Motion.moves; SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.001 } }
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -89,7 +89,7 @@ Row {
                 color: Theme.text
                 border.width: 4
                 border.color: Theme.tone("action")
-                Behavior on width { SpringAnimation { spring: 6; damping: 0.3 } }
+                Behavior on width { PressAnimation {} }
             }
             Column {
                 anchors.centerIn: parent
@@ -98,6 +98,7 @@ Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     font.family: Theme.font
                     font.pixelSize: 34
+                    font.letterSpacing: Theme.track(34)
                     font.weight: Font.DemiBold
                     font.features: { "tnum": 1 }
                     color: Theme.text
@@ -106,6 +107,7 @@ Row {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     font.pixelSize: Theme.caption
+                    font.letterSpacing: Theme.track(Theme.caption)
                     text: quick.mins >= 60 ? "hours" : quick.mins === 1 ? "minute" : "minutes"
                 }
             }
@@ -163,6 +165,7 @@ Row {
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: Theme.font
                     font.pixelSize: Theme.small
+                    font.letterSpacing: Theme.track(Theme.small)
                     color: Theme.text
                     clip: true
                     maximumLength: 40
@@ -171,6 +174,7 @@ Row {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !nameField.text && !nameField.activeFocus
                         font.pixelSize: Theme.small
+                        font.letterSpacing: Theme.track(Theme.small)
                         text: "Name (optional)"
                     }
                 }
@@ -189,11 +193,11 @@ Row {
                         width: (190 - 18) / 4; height: 28; radius: 14
                         color: on ? Theme.tone("action") : Qt.alpha(Theme.text, chipMa.pressed ? 0.16 : chipMa.containsMouse ? 0.11 : 0.06)
                         scale: chipMa.pressed ? 0.92 : 1
-                        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
-                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on scale { PressAnimation {} }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                         Text {
                             anchors.centerIn: parent
-                            font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                            font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                             color: chip.on ? Theme.frame : Theme.text
                             text: chip.modelData === 60 ? "1h" : chip.modelData + "m"
                         }
@@ -210,17 +214,17 @@ Row {
                     width: 118; height: 36; radius: 18
                     color: Theme.tone("action")
                     scale: goMa.pressed ? 0.94 : 1
-                    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
+                    Behavior on scale { PressAnimation {} }
                     SequentialAnimation {
                         id: startPop
-                        NumberAnimation { target: go; property: "scale"; to: 1.08; duration: 110; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: go; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                        NumberAnimation { target: go; property: "scale"; to: 1.08; duration: Motion.ms(110); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: go; property: "scale"; to: 1; duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 2 }
                     }
                     Row {
                         anchors.centerIn: parent
                         spacing: 6
                         Icon { anchors.verticalCenter: parent.verticalCenter; name: "play_arrow"; size: 18; fill: 1; color: Theme.frame }
-                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.weight: Font.Medium; color: Theme.frame; text: "Start" }
+                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.frame; text: "Start" }
                     }
                     MouseArea { id: goMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quick.start() }
                 }
@@ -230,12 +234,12 @@ Row {
                     width: 64; height: 36; radius: 18
                     color: Qt.alpha(Theme.text, swMa.pressed ? 0.16 : swMa.containsMouse ? 0.11 : 0.06)
                     scale: swMa.pressed ? 0.94 : 1
-                    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
+                    Behavior on scale { PressAnimation {} }
                     Icon { anchors.centerIn: parent; name: "avg_pace"; size: 18; fill: 1; color: Theme.text }
                     MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Countdown.startStopwatch() }
                 }
             }
-            Label { font.pixelSize: Theme.tiny; text: "Turn the dial or scroll · double-click starts" }
+            Label { font.pixelSize: Theme.tiny; font.letterSpacing: Theme.track(Theme.tiny); text: "Turn the dial or scroll · double-click starts" }
         }
     }
 
@@ -260,8 +264,69 @@ Row {
         width: parent.width - quick.width - root.spacing
         height: parent.height
 
+        // a focus session (services/Pomodoro.qml): it takes the second screen until it's done
+        Card {
+            id: focusCard
+            width: parent.width
+            height: 72
+            property int mins: 25
+            Rectangle {
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40; height: 40; radius: 20
+                color: Qt.alpha(Pomodoro.phase === "break" ? Theme.tone("success") : Theme.tone("action"), 0.16)
+                Icon { anchors.centerIn: parent; name: Pomodoro.phase === "break" ? "local_cafe" : "self_improvement"; size: 21; fill: 1; color: Pomodoro.phase === "break" ? Theme.tone("success") : Theme.tone("action") }
+            }
+            Column {
+                x: 66
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - focusCtl.width - 28
+                spacing: 2
+                Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; color: Theme.text; text: "Pomodoro" }
+                Label {
+                    width: parent.width; elide: Text.ElideRight
+                    font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.features: { "tnum": 1 }
+                    text: !Pomodoro.possible && !Pomodoro.active ? "Needs a second screen"
+                        : Pomodoro.phase === "focus" ? "Focusing · " + Countdown.clock(Pomodoro.remaining, true) + " left on your second screen"
+                        : Pomodoro.phase === "break" ? "On a break · " + Countdown.clock(Pomodoro.remaining, true)
+                        : Pomodoro.phase === "done" ? "Break's over · carry on from your second screen"
+                        : "Holds your second screen until it's done"
+                }
+            }
+            Row {
+                id: focusCtl
+                visible: !Pomodoro.active
+                anchors.right: parent.right; anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Choice {
+                    anchors.verticalCenter: parent.verticalCenter
+                    options: [{ v: "25", t: "25 min" }, { v: "50", t: "50 min" }]
+                    value: String(focusCard.mins)
+                    onChose: v => focusCard.mins = parseInt(v)
+                }
+                Rectangle {
+                    readonly property bool focusStop: true
+                    function focusPress(): void { Pomodoro.start(focusCard.mins, focusCard.mins >= 50 ? 10 : 5); }
+                    enabled: Pomodoro.possible
+                    opacity: enabled ? 1 : 0.4
+                    width: fr.implicitWidth + 28; height: 34; radius: 17
+                    color: Theme.tone("action")
+                    scale: fma.pressed ? 0.96 : 1
+                    Behavior on scale { PressAnimation {} }
+                    Row {
+                        id: fr; anchors.centerIn: parent; spacing: 6
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "play_arrow"; size: 18; fill: 1; color: Theme.frame }
+                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium; color: Theme.frame; text: "Focus" }
+                    }
+                    MouseArea { id: fma; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Pomodoro.start(focusCard.mins, focusCard.mins >= 50 ? 10 : 5) }
+                }
+            }
+        }
+
         Column {
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: (focusCard.height + 10) / 2
             visible: Countdown.items.length === 0
             spacing: 6
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "timer"; size: 34; color: Theme.subtext }
@@ -270,6 +335,7 @@ Row {
 
         Flickable {
             anchors.fill: parent
+            anchors.topMargin: focusCard.height + 10
             contentHeight: list.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -288,8 +354,8 @@ Row {
                         height: 76 + (sw && it.laps.length ? lapsCol.height + 8 : 0)
                         opacity: 0
                         Component.onCompleted: opacity = 1
-                        Behavior on opacity { NumberAnimation { duration: 220 } }
-                        Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.fade(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+                        Behavior on height { NumberAnimation { duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
 
                         // ring (timer) or glyph (stopwatch)
                         Item {
@@ -332,6 +398,7 @@ Row {
                             Text {
                                 font.family: Theme.font
                                 font.pixelSize: Theme.display
+                                font.letterSpacing: Theme.track(Theme.display)
                                 font.weight: Font.DemiBold
                                 font.features: { "tnum": 1 }
                                 color: card.it.running ? Theme.text : Theme.subtext
@@ -339,6 +406,7 @@ Row {
                             }
                             Label {
                                 font.pixelSize: Theme.caption
+                                font.letterSpacing: Theme.track(Theme.caption)
                                 text: (card.sw ? "Stopwatch" : card.it.name + (card.it.name !== Countdown.fmtTotal(card.it.total) ? " · " + Countdown.fmtTotal(card.it.total) : ""))
                                     + (card.it.running ? "" : " · paused")
                             }
@@ -356,8 +424,8 @@ Row {
                             width: 38; height: 38; radius: 19
                             color: main ? Theme.tone("action") : Qt.alpha(Theme.text, cma.pressed ? 0.16 : cma.containsMouse ? 0.11 : 0.06)
                             scale: cma.pressed ? 0.92 : 1
-                            Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            Behavior on scale { PressAnimation {} }
+                            Behavior on color { ColorAnimation { duration: Motion.fade(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             property bool morph: false   // play/pause as a morphing shape
                             property bool playing: false
                             Icon { visible: !ctl.morph; anchors.fill: parent; name: ctl.glyph; size: 19; fill: 1; color: ctl.main ? Theme.frame : Theme.text }
@@ -390,7 +458,7 @@ Row {
                                 Row {
                                     required property var modelData
                                     spacing: 14
-                                    Label { width: 46; font.pixelSize: Theme.caption; text: "Lap " + modelData.n }
+                                    Label { width: 46; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); text: "Lap " + modelData.n }
                                     Label { width: 64; font.pixelSize: Theme.caption; font.features: { "tnum": 1 }; color: Theme.text; text: "+" + Countdown.clock(modelData.d, false) }
                                     Label { font.pixelSize: Theme.caption; font.features: { "tnum": 1 }; text: Countdown.clock(modelData.t, false) }
                                 }

@@ -30,8 +30,8 @@ Rectangle {
         height: 22
         radius: 11
         color: Theme.tone("action")
-        Behavior on x { SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.2 } }
-        Behavior on width { SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.2 } }
+        Behavior on x { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
+        Behavior on width { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
     }
     Row {
         id: seg
@@ -46,9 +46,9 @@ Rectangle {
                 Text {
                     id: optText
                     anchors.centerIn: parent
-                    font.family: Theme.font; font.pixelSize: Theme.caption; font.weight: Font.Medium
+                    font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.weight: Font.Medium
                     color: ch.value === opt.modelData.v ? Theme.frame : Theme.text
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                     text: opt.modelData.t
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ch.chose(opt.modelData.v) }

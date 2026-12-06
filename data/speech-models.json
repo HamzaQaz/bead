@@ -1,0 +1,75 @@
+{
+  "_": "Dictation's speech models (Settings > Assistant & voice). bin/bead-models downloads them into ~/.local/share/bead-models and checks each sha256; services/SpeechModels.qml lists them. engine: whisper runs in whisper-server, so it types live as you speak. lang: what whisper is told you speak.",
+  "default": "base.en",
+  "models": [
+    {
+      "id": "large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "engine": "whisper",
+      "file": "ggml-large-v3-turbo-q5_0.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "bytes": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "lang": "en",
+      "note": "The most accurate. Live typing lags a little",
+      "recommended": true
+    },
+    {
+      "id": "small.en",
+      "name": "Whisper Small",
+      "engine": "whisper",
+      "file": "ggml-small.en.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin",
+      "bytes": 487614201,
+      "sha256": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
+      "lang": "en",
+      "note": "Clearly better than Base, still quick",
+      "recommended": true
+    },
+    {
+      "id": "base.en",
+      "name": "Whisper Base",
+      "engine": "whisper",
+      "file": "ggml-base.en.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
+      "bytes": 147964211,
+      "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
+      "lang": "en",
+      "note": "The default: fastest live typing, light on the GPU",
+      "recommended": true
+    },
+    {
+      "id": "tiny.en",
+      "name": "Whisper Tiny",
+      "engine": "whisper",
+      "file": "ggml-tiny.en.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin",
+      "bytes": 77704715,
+      "sha256": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+      "lang": "en",
+      "note": "The lightest, for a weak GPU. Makes more mistakes"
+    },
+    {
+      "id": "medium.en",
+      "name": "Whisper Medium",
+      "engine": "whisper",
+      "file": "ggml-medium.en.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.en.bin",
+      "bytes": 1533774781,
+      "sha256": "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356",
+      "lang": "en",
+      "note": "Accurate but slow; Large v3 Turbo beats it at a third the size"
+    },
+    {
+      "id": "small",
+      "name": "Whisper Small, multilingual",
+      "engine": "whisper",
+      "file": "ggml-small.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
+      "bytes": 487601967,
+      "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+      "lang": "auto",
+      "note": "Hears which language you speak (99 of them)"
+    }
+  ]
+}

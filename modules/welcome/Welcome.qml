@@ -103,7 +103,7 @@ Scope {
             anchors.fill: parent
             opacity: root.open ? 1 : 0
             // leaving: the room brightens a little after the card has gone
-            Behavior on opacity { NumberAnimation { duration: root.open ? 320 : 620; easing.type: Easing.InOutCubic } }
+            Behavior on opacity { NumberAnimation { duration: root.open ? 320 : 620; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
             fragmentShader: Qt.resolvedUrl("../../shaders/veil.frag.qsb")
             property size size: Qt.size(width, height)
             property vector4d inner: Qt.vector4d(stage.leftW, stage.wallW, stage.sw - stage.leftW - stage.wallW, stage.sh - 2 * stage.wallW)
@@ -144,7 +144,7 @@ Scope {
             // the real island's resting width; it can change under the intro (its
             // content does), so the pill glides to it rather than jumping
             property real islW: IslandShape.restW
-            Behavior on islW { NumberAnimation { duration: 360; easing.type: Easing.InOutSine } }
+            Behavior on islW { NumberAnimation { duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut } }
             function mix(a: color, b: color, t: real): color { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
             property real lift: 0     // 0 → 1: the dark lifts, a circle spreading from the island
             property real fade: 0     // 0 → 1: the frame's colour layer gives way to the real frame
@@ -252,7 +252,7 @@ Scope {
                         readonly property real at: modelData[0] >= 0 ? modelData[0] * sketch.k : stage.sh + modelData[0] * sketch.k
                         readonly property real cy: shape ? at + height / 2 : at
                         property real pop: stage.trace >= sketch.at(cy) ? 1 : 0
-                        Behavior on pop { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        Behavior on pop { NumberAnimation { duration: Motion.ms(340); easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
                         width: shape ? modelData[2] * sketch.k : 30 * sketch.k
                         height: modelData[1] * sketch.k
                         // a dot's fifth entry nudges it sideways (the clock's two)
@@ -390,9 +390,9 @@ Scope {
             opacity: root.open && root.bloomed ? 1 : 0
             scale: root.open ? 1 : 0.95
             // leaving: an eased fade and a gentle shrink (no spring bounce on the way out)
-            Behavior on opacity { NumberAnimation { duration: root.open ? 260 : 440; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: root.open ? 260 : 440; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
             Behavior on scale { NumberAnimation { duration: root.open ? 420 : 480; easing.type: root.open ? Easing.OutBack : Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 500 } }
+            Behavior on color { ColorAnimation { duration: Motion.fade(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
 
             // ── the backdrop (shaders/intro.frag) ──
             ShaderEffect {
@@ -418,7 +418,7 @@ Scope {
                 property real dots: 0
                 property real wave: 0
                 fragmentShader: Qt.resolvedUrl("../../shaders/intro.frag.qsb")
-                NumberAnimation on time { running: win.visible; from: 0; to: 1000; duration: 1000000; loops: Animation.Infinite }
+                NumberAnimation on time { running: (win.visible) && Motion.moves; from: 0; to: 1000; duration: 1000000; loops: Animation.Infinite }
             }
             // ── the title: "bead." ──
             Wordmark {
@@ -446,79 +446,79 @@ Scope {
                     morph.glow = 1; morph.toCard = 0; morph.opacity = 1; morph.rotation = 0;
                     face.opacity = 0; face.blink = 0; face.happy = 0; face.sx = 0; face.sy = 0; look.moved = false; look.from = Qt.point(-1, -1);
                 } }
-                PauseAnimation { duration: 150 }
+                PauseAnimation { duration: Motion.ms(150) }
                 // a bead pops into the dark, and it's alive
                 ParallelAnimation {
-                    NumberAnimation { target: morph; properties: "width,height"; to: 64; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
-                    NumberAnimation { target: morph; property: "radius"; to: 32; duration: 320 }
-                    NumberAnimation { target: morph; property: "x"; to: stage.cx - 32; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
-                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                    NumberAnimation { target: morph; properties: "width,height"; to: 64; duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                    NumberAnimation { target: morph; property: "radius"; to: 32; duration: Motion.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "x"; to: stage.cx - 32; duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 2.2 }
                     SequentialAnimation {
-                        PauseAnimation { duration: 140 }
-                        NumberAnimation { target: face; property: "opacity"; to: 1; duration: 200 }
+                        PauseAnimation { duration: Motion.ms(140) }
+                        NumberAnimation { target: face; property: "opacity"; to: 1; duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                 }
-                PauseAnimation { duration: 280 }
+                PauseAnimation { duration: Motion.ms(280) }
                 // blinks
-                NumberAnimation { target: face; property: "blink"; to: 1; duration: 70; easing.type: Easing.InQuad }
-                NumberAnimation { target: face; property: "blink"; to: 0; duration: 120; easing.type: Easing.OutQuad }
-                PauseAnimation { duration: 180 }
+                NumberAnimation { target: face; property: "blink"; to: 1; duration: Motion.ms(70); easing.type: Easing.InQuad }
+                NumberAnimation { target: face; property: "blink"; to: 0; duration: Motion.ms(120); easing.type: Easing.OutQuad }
+                PauseAnimation { duration: Motion.ms(180) }
                 // looks around first, curious (at your cursor, if you move it): left,
                 // leaning into it, then right, then up at the top edge, where it's
                 // going, and back at you
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "sx"; to: -1; duration: 280; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: face; property: "sy"; to: 0.2; duration: 280; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: morph; property: "rotation"; to: -6; duration: 320; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: face; property: "sx"; to: -1; duration: Motion.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: face; property: "sy"; to: 0.2; duration: Motion.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "rotation"; to: -6; duration: Motion.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
-                PauseAnimation { duration: 420 }
+                PauseAnimation { duration: Motion.ms(420) }
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "sx"; to: 1; duration: 380; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: morph; property: "rotation"; to: 6; duration: 420; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: face; property: "sx"; to: 1; duration: Motion.ms(380); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "rotation"; to: 6; duration: Motion.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
-                PauseAnimation { duration: 260 }
-                NumberAnimation { target: face; property: "blink"; to: 1; duration: 60; easing.type: Easing.InQuad }
-                NumberAnimation { target: face; property: "blink"; to: 0; duration: 110; easing.type: Easing.OutQuad }
-                PauseAnimation { duration: 160 }
+                PauseAnimation { duration: Motion.ms(260) }
+                NumberAnimation { target: face; property: "blink"; to: 1; duration: Motion.ms(60); easing.type: Easing.InQuad }
+                NumberAnimation { target: face; property: "blink"; to: 0; duration: Motion.ms(110); easing.type: Easing.OutQuad }
+                PauseAnimation { duration: Motion.ms(160) }
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "sx"; to: 0.15; duration: 360; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: face; property: "sy"; to: -1; duration: 360; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: morph; property: "rotation"; to: 0; duration: 360; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32 - 6; duration: 360; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: face; property: "sx"; to: 0.15; duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: face; property: "sy"; to: -1; duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "rotation"; to: 0; duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32 - 6; duration: Motion.ms(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
-                PauseAnimation { duration: 520 }
+                PauseAnimation { duration: Motion.ms(520) }
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "sx"; to: 0; duration: 260; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: face; property: "sy"; to: 0; duration: 260; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: 260; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: face; property: "sx"; to: 0; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: face; property: "sy"; to: 0; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: Motion.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
-                NumberAnimation { target: face; property: "blink"; to: 1; duration: 70; easing.type: Easing.InQuad }
-                NumberAnimation { target: face; property: "blink"; to: 0; duration: 120; easing.type: Easing.OutQuad }
+                NumberAnimation { target: face; property: "blink"; to: 1; duration: Motion.ms(70); easing.type: Easing.InQuad }
+                NumberAnimation { target: face; property: "blink"; to: 0; duration: Motion.ms(120); easing.type: Easing.OutQuad }
                 // happy: beams, wiggles and hops
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "happy"; to: 1; duration: 220; easing.type: Easing.OutBack }
+                    NumberAnimation { target: face; property: "happy"; to: 1; duration: Motion.ms(220); easing.type: Easing.OutBack }
                     SequentialAnimation {
-                        NumberAnimation { target: morph; property: "rotation"; to: -14; duration: 110; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: morph; property: "rotation"; to: 12; duration: 150; easing.type: Easing.InOutQuad }
-                        NumberAnimation { target: morph; property: "rotation"; to: -8; duration: 130; easing.type: Easing.InOutQuad }
-                        NumberAnimation { target: morph; property: "rotation"; to: 4; duration: 110; easing.type: Easing.InOutQuad }
-                        NumberAnimation { target: morph; property: "rotation"; to: 0; duration: 120; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: morph; property: "rotation"; to: -14; duration: Motion.ms(110); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: morph; property: "rotation"; to: 12; duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                        NumberAnimation { target: morph; property: "rotation"; to: -8; duration: Motion.ms(130); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                        NumberAnimation { target: morph; property: "rotation"; to: 4; duration: Motion.ms(110); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                        NumberAnimation { target: morph; property: "rotation"; to: 0; duration: Motion.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                     SequentialAnimation {
-                        PauseAnimation { duration: 260 }
-                        NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32 - 34; duration: 190; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: 260; easing.type: Easing.OutBounce }
+                        PauseAnimation { duration: Motion.ms(260) }
+                        NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32 - 34; duration: Motion.ms(190); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 32; duration: Motion.ms(260); easing.type: Easing.OutBounce }
                     }
                 }
-                PauseAnimation { duration: 140 }
+                PauseAnimation { duration: Motion.ms(140) }
                 // a contented yawn: eyes shut, it stretches tall…
                 ParallelAnimation {
-                    NumberAnimation { target: face; property: "blink"; to: 1; duration: 200 }
-                    NumberAnimation { target: face; property: "happy"; to: 0.4; duration: 200 }
-                    NumberAnimation { target: morph; property: "height"; to: 84; duration: 300; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: morph; property: "width"; to: 54; duration: 300; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: morph; property: "x"; to: stage.cx - 27; duration: 300; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 52; duration: 300; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: face; property: "blink"; to: 1; duration: Motion.ms(200) }
+                    NumberAnimation { target: face; property: "happy"; to: 0.4; duration: Motion.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "height"; to: 84; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "width"; to: 54; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "x"; to: stage.cx - 27; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "y"; to: stage.sh * 0.5 - 52; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                 }
                 // …and up it goes. One curve: it leaves gently, is quickest mid-way,
                 // and eases into the top edge; a slim capsule on the way (moving
@@ -538,67 +538,67 @@ Scope {
                     morph.radius = Qt.binding(() => lerp(morph.height / 2, 17, ss(0.6, 1, stage.rise)));
                 } }
                 ParallelAnimation {
-                    NumberAnimation { target: stage; property: "rise"; to: 1; duration: 720; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.55, 0, 0.2, 1, 1, 1] }
+                    NumberAnimation { target: stage; property: "rise"; to: 1; duration: Motion.ms(720); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.55, 0, 0.2, 1, 1, 1] }
                     SequentialAnimation {
-                        PauseAnimation { duration: 140 }
-                        NumberAnimation { target: face; property: "opacity"; to: 0; duration: 260; easing.type: Easing.InOutQuad }
+                        PauseAnimation { duration: Motion.ms(140) }
+                        NumberAnimation { target: face; property: "opacity"; to: 0; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                     }
                     SequentialAnimation { // lands: a quick, damped wobble
-                        PauseAnimation { duration: 600 }
-                        NumberAnimation { target: stage; property: "wob"; to: 1; duration: 120; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: stage; property: "wob"; to: -0.45; duration: 170; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: stage; property: "wob"; to: 0.15; duration: 150; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: stage; property: "wob"; to: 0; duration: 140; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: Motion.ms(600) }
+                        NumberAnimation { target: stage; property: "wob"; to: 1; duration: Motion.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                        NumberAnimation { target: stage; property: "wob"; to: -0.45; duration: Motion.ms(170); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                        NumberAnimation { target: stage; property: "wob"; to: 0.15; duration: Motion.ms(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                        NumberAnimation { target: stage; property: "wob"; to: 0; duration: Motion.ms(140); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                     }
                     SequentialAnimation {
-                        PauseAnimation { duration: 560 }
-                        NumberAnimation { target: stage; property: "trace"; to: 1; duration: 1100; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: Motion.ms(560) }
+                        NumberAnimation { target: stage; property: "trace"; to: 1; duration: Motion.ms(1100); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                     }
                 }
                 // the bindings go: the pill stays put for what follows
                 ScriptAction { script: {
                     morph.x = stage.cx - stage.islW / 2; morph.y = stage.wallW - 17; morph.width = stage.islW; morph.height = 34 + 17; morph.radius = 17;
                 } }
-                PauseAnimation { duration: 260 }   // the whole frame in the island's colour, for a moment
+                PauseAnimation { duration: Motion.ms(260) }   // the whole frame in the island's colour, for a moment
                 // the colour settles into the frame's own (the island's pill with it),
                 ParallelAnimation {
-                    NumberAnimation { target: stage; property: "settle"; to: 1; duration: 520; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: morph; property: "glow"; to: 0; duration: 520; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: stage; property: "settle"; to: 1; duration: Motion.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "glow"; to: 0; duration: Motion.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                     // the real island's tucked away (a window's near the top): the pill
                     // tucks into the frame the same way
-                    NumberAnimation { target: morph; property: "y"; to: root.tucked ? stage.wallW - 17 - 52 : stage.wallW - 17; duration: 520; easing.type: Easing.InOutCubic }
+                    NumberAnimation { target: morph; property: "y"; to: root.tucked ? stage.wallW - 17 - 52 : stage.wallW - 17; duration: Motion.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
                 // the dark lifts from the island while the sketch, now in the real
                 // frame's colours, stays over the real one; then it simply goes
-                NumberAnimation { target: stage; property: "lift"; to: 1; duration: 1250; easing.type: Easing.OutCubic }
+                NumberAnimation { target: stage; property: "lift"; to: 1; duration: Motion.ms(1250); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                 ParallelAnimation {
-                    NumberAnimation { target: stage; property: "fade"; to: 1; duration: 300; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: morph; property: "opacity"; to: 0; duration: 300; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: stage; property: "fade"; to: 1; duration: Motion.ms(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
+                    NumberAnimation { target: morph; property: "opacity"; to: 0; duration: Motion.fade(300); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
                 }
                 ScriptAction { script: { stage.dark = 0; stage.lift = 0; stage.fade = 0; } }
-                PauseAnimation { duration: 180 }
+                PauseAnimation { duration: Motion.ms(180) }
                 // the card blooms out of the island
                 ParallelAnimation {
-                    NumberAnimation { target: morph; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: morph; property: "x"; to: (stage.sw - card.width) / 2; duration: 560; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: morph; property: "y"; to: (stage.sh - card.height) / 2; duration: 560; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: morph; property: "width"; to: card.width; duration: 560; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: morph; property: "height"; to: card.height; duration: 560; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: morph; property: "radius"; to: card.radius; duration: 560; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: morph; property: "toCard"; to: 1; duration: 420 }
+                    NumberAnimation { target: morph; property: "opacity"; to: 1; duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "x"; to: (stage.sw - card.width) / 2; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "y"; to: (stage.sh - card.height) / 2; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "width"; to: card.width; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "height"; to: card.height; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "radius"; to: card.radius; duration: Motion.ms(560); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: morph; property: "toCard"; to: 1; duration: Motion.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                 }
                 // the card takes over; "bead." comes into focus on it, then the rest
                 ScriptAction { script: root.bloomed = true }
                 ParallelAnimation {
-                    NumberAnimation { target: morph; property: "opacity"; to: 0; duration: 260 }
-                    NumberAnimation { target: hand; property: "reveal"; to: 1; duration: 700; easing.type: Easing.Linear }
+                    NumberAnimation { target: morph; property: "opacity"; to: 0; duration: Motion.fade(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
+                    NumberAnimation { target: hand; property: "reveal"; to: 1; duration: Motion.ms(700); easing.type: Easing.Linear }
                     SequentialAnimation {
-                        PauseAnimation { duration: 450 }
-                        NumberAnimation { target: hand; property: "born"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                        PauseAnimation { duration: Motion.ms(450) }
+                        NumberAnimation { target: hand; property: "born"; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.4 }
                     }
                     SequentialAnimation {
-                        PauseAnimation { duration: 350 }
-                        NumberAnimation { target: root; property: "ready"; to: 1; duration: 600; easing.type: Easing.OutCubic }
+                        PauseAnimation { duration: Motion.ms(350) }
+                        NumberAnimation { target: root; property: "ready"; to: 1; duration: Motion.ms(600); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
                     }
                 }
                 onStopped: root.introEnd()
@@ -621,7 +621,7 @@ Scope {
                 // leaving: off with its page, quickly; coming back: in from the side it went
                 NumberAnimation { target: hand; property: "opacity"; to: root.step === 0 ? 1 : 0; duration: root.step === 0 ? 420 : 160; easing.type: root.step === 0 ? Easing.OutCubic : Easing.InQuad }
                 NumberAnimation { target: hand; property: "shift"; from: root.step === 0 ? -60 * stepFx.dir : hand.shift; to: root.step === 0 ? 0 : -80 * stepFx.dir; duration: root.step === 0 ? 480 : 200; easing.type: root.step === 0 ? Easing.OutQuint : Easing.InQuad }
-                NumberAnimation { target: fx; property: "phase"; to: root.step * 1.3; duration: 1100; easing.type: Easing.InOutSine }
+                NumberAnimation { target: fx; property: "phase"; to: root.step * 1.3; duration: Motion.ms(1100); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.inOut }
             }
 
             focus: root.open
@@ -647,8 +647,8 @@ Scope {
                         height: 7
                         radius: 3.5
                         color: index <= root.step ? Theme.tone("action") : Qt.alpha(Theme.text, 0.15)
-                        Behavior on width { SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.2 } }
-                        Behavior on color { ColorAnimation { duration: 250 } }
+                        Behavior on width { enabled: Motion.moves; SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.2 } }
+                        Behavior on color { ColorAnimation { duration: Motion.fade(250); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                     }
                 }
             }
@@ -679,7 +679,7 @@ Scope {
                     }
                     function onOpenChanged(): void { if (root.open) { pages.cur = 0; pages.prev = -1; pages.t = 1; } }
                 }
-                NumberAnimation { id: swap; target: pages; property: "t"; from: 0; to: 1; duration: 480; easing.type: Easing.OutQuint }
+                NumberAnimation { id: swap; target: pages; property: "t"; from: 0; to: 1; duration: Motion.ms(480); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out }
 
                 component Page: Item {
                     property int index: 0
@@ -696,6 +696,7 @@ Scope {
                     width: parent?.width ?? 0
                     font.family: Theme.font
                     font.pixelSize: Theme.heading
+                    font.letterSpacing: Theme.track(Theme.heading)
                     font.weight: Font.DemiBold
                     color: Theme.text
                     wrapMode: Text.WordWrap
@@ -751,12 +752,12 @@ Scope {
                                 width: (pages.width - 30) / 4
                                 height: 84
                                 scale: tma.pressed ? 0.95 : tma.containsMouse ? 1.03 : 1
-                                Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+                                Behavior on scale { PressAnimation {} }
                                 Rectangle { // the picture, its corners rounded by a mask
                                     id: pic
                                     anchors.fill: parent
                                     anchors.margins: thumb.chosen ? 4 : 0
-                                    Behavior on anchors.margins { NumberAnimation { duration: 160 } }
+                                    Behavior on anchors.margins { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                     radius: 12
                                     color: Qt.alpha(Theme.text, 0.05)
                                     layer.enabled: true
@@ -778,14 +779,14 @@ Scope {
                                     border.width: 2
                                     border.color: Theme.tone("action")
                                     opacity: thumb.chosen ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                                    Behavior on opacity { NumberAnimation { duration: Motion.fade(160); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
                                 }
                                 Column { // "add your own": opens the folder; what you put there turns up here
                                     visible: thumb.adder
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "add_photo_alternate"; size: 22; color: Theme.subtext }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.subtext; text: "Add your own" }
+                                    Text { anchors.horizontalCenter: parent.horizontalCenter; font.family: Theme.font; font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); color: Theme.subtext; text: "Add your own" }
                                 }
                                 Rectangle { // a dashed-looking edge for the add tile
                                     visible: thumb.adder
@@ -811,7 +812,7 @@ Scope {
                     Row {
                         anchors.bottom: parent.bottom
                         spacing: 14
-                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; color: Theme.subtext; text: "Colour" }
+                        Text { anchors.verticalCenter: parent.verticalCenter; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); color: Theme.subtext; text: "Colour" }
                         Choice {
                             anchors.verticalCenter: parent.verticalCenter
                             options: [{ v: "vibrant", t: "Vibrant" }, { v: "muted", t: "Muted" }, { v: "mono", t: "Mono" }]
@@ -827,7 +828,7 @@ Scope {
                                     required property var modelData
                                     width: 18; height: 18; radius: 9
                                     color: modelData
-                                    Behavior on color { ColorAnimation { duration: 500 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fade(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                                 }
                             }
                         }
@@ -867,9 +868,9 @@ Scope {
                                 color: lma.containsMouse || chosen ? Qt.alpha(Theme.tone("action"), 0.12) : Qt.alpha(Theme.text, 0.05)
                                 border.width: 2
                                 border.color: chosen ? Theme.tone("action") : "transparent"
-                                Behavior on color { ColorAnimation { duration: 200 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fade(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                                 scale: lma.pressed ? 0.97 : 1
-                                Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+                                Behavior on scale { PressAnimation {} }
                                 Row {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 16
@@ -883,7 +884,7 @@ Scope {
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 2
-                                        Text { font.family: Theme.font; font.pixelSize: Theme.title; font.weight: Font.Medium; color: Theme.text; text: look.modelData.name }
+                                        Text { font.family: Theme.font; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; color: Theme.text; text: look.modelData.name }
                                         Text { font.family: Theme.font; font.pixelSize: Theme.caption; color: Theme.subtext; text: look.modelData.hint }
                                     }
                                 }
@@ -910,7 +911,7 @@ Scope {
                                 required property var modelData
                                 width: 18; height: 18; radius: 9
                                 color: modelData
-                                Behavior on color { ColorAnimation { duration: 500 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fade(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
                             }
                         }
                     }
@@ -935,7 +936,7 @@ Scope {
                             width: 260; height: 44; radius: 22
                             color: Theme.frame
                             scale: Number(root.size) / Settings.scale
-                            Behavior on scale { SpringAnimation { spring: 4; damping: 0.36; epsilon: 0.002 } }
+                            Behavior on scale { enabled: Motion.moves; SpringAnimation { spring: 4; damping: 0.36; epsilon: 0.002 } }
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 10
@@ -1040,14 +1041,14 @@ Scope {
                                 model: done.missing.slice(0, 4)
                                 Text {
                                     required property var modelData
-                                    font.family: Theme.font; font.pixelSize: Theme.small
+                                    font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                                     color: Theme.subtext
                                     text: "· " + modelData.what + "  →  " + modelData.fix
                                 }
                             }
                             Text {
                                 visible: done.missing.length > 4
-                                font.family: Theme.font; font.pixelSize: Theme.small
+                                font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
                                 color: Theme.subtext
                                 text: "and " + (done.missing.length - 4) + " more (bead doctor lists them all)"
                             }

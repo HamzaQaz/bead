@@ -109,52 +109,38 @@ ShellRoot {
     })
     function tone(s: string): color { return tones[s] || tones.success; }
 
-    // sileo's --sileo-spring-easing (CSS linear() sampling of its spring)
-    readonly property var curve: [
-        [0, 0], [0.006, 0.002], [0.012, 0.007], [0.018, 0.015], [0.024, 0.026], [0.031, 0.041],
-        [0.038, 0.06], [0.053, 0.108], [0.066, 0.157], [0.08, 0.214], [0.137, 0.467], [0.163, 0.577],
-        [0.177, 0.631], [0.191, 0.682], [0.205, 0.73], [0.218, 0.771], [0.231, 0.808], [0.245, 0.844],
-        [0.258, 0.874], [0.272, 0.903], [0.286, 0.928], [0.301, 0.952], [0.316, 0.972], [0.331, 0.988],
-        [0.357, 1.01], [0.385, 1.025], [0.416, 1.034], [0.45, 1.038], [0.501, 1.035], [0.642, 1.012],
-        [0.73, 1.003], [0.837, 0.999], [1, 1]
-    ]
-    function springEase(t: real): real {
-        if (t <= 0) return 0;
-        if (t >= 1) return 1;
-        for (let i = 1; i < curve.length; i++) {
-            const p1 = curve[i];
-            if (t <= p1[0]) {
-                const p0 = curve[i - 1];
-                return p0[1] + (p1[1] - p0[1]) * (t - p0[0]) / (p1[0] - p0[0]);
-            }
-        }
-        return 1;
-    }
-    function settleEase(t: real): real { // bounce-free spring, used when the body closes
-        if (t >= 1) return 1;
-        const w = 7.5, e = x => 1 - (1 + w * x) * Math.exp(-w * x);
-        return e(t) / e(1);
-    }
-
+    // a physical spring (bead's config/spring.js, inline: glint runs on its
+    // own): keeps its velocity when `to` changes mid-flight, so a toast you
+    // interrupt bends instead of stopping dead. Damping 0.8 growing, 1 (no
+    // overshoot) when it shrinks and settleWhenShrinking is set.
     component Spring: QtObject {
         id: s
         property real to: 0
         property int duration: root.dur
         property bool settleWhenShrinking: false
-        property real start: 0
-        property real target: 0
-        property bool bouncy: true
+        property real value: 0
+        readonly property real target: to
         property real t: 1
-        readonly property real value: start + (target - start) * (bouncy ? root.springEase(t) : root.settleEase(t))
-        Component.onCompleted: { start = to; target = to; }
+        property real _v: 0
+        property real _z: 0.8
+        Component.onCompleted: value = to
         onToChanged: {
-            const v = value;
-            bouncy = !(settleWhenShrinking && to < v);
-            start = v;
-            target = to;
-            anim.restart();
+            _z = settleWhenShrinking && to < value ? 1 : 0.8;
+            t = 0;
+            frames.running = true;
         }
-        property NumberAnimation anim: NumberAnimation { target: s; property: "t"; from: 0; to: 1; duration: s.duration }
+        property FrameAnimation frames: FrameAnimation {
+            onTriggered: {
+                const resp = s.duration * 0.55 / 1000, w = 2 * Math.PI / resp, k = w * w, c = 2 * s._z * w;
+                let x = s.value, v = s._v, left = Math.min(frameTime, 1 / 15);
+                while (left > 0) { const h = Math.min(left, 1 / 480); v += (-k * (x - s.to) - c * v) * h; x += v * h; left -= h; }
+                const e = Math.max(1e-3, Math.abs(s.to) * 1e-4);
+                if (Math.abs(x - s.to) < e && Math.abs(v) < e * 10) { x = s.to; v = 0; running = false; }
+                s._v = v;
+                s.value = x;
+                if (!running) s.t = 1;
+            }
+        }
     }
 
     // ── lifecycle ──
