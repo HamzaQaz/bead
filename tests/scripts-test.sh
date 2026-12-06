@@ -90,4 +90,17 @@ rm -r "$E/etc/systemd"
 is "on: always lock" "$(at on)" "lock"
 is "off: never" "$(at off)" "no"
 
+echo "claude install hook"
+H=glint/claude-install.sh
+hook() { jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c,description:"d"}}' | CLAUDE_INSTALL_FORCE=1 "$H"; }
+is "an install asks through polkit" "$(hook "sudo pacman -S inter-font foo" | jq -r .hookSpecificOutput.updatedInput.command)" "pkexec pacman -S --needed --noconfirm -- inter-font foo"
+is "and still asks you first" "$(hook "sudo pacman -S foo" | jq -r .hookSpecificOutput.permissionDecision)" "ask"
+is "the rest of the input is kept" "$(hook "sudo pacman -S foo" | jq -r .hookSpecificOutput.updatedInput.description)" "d"
+is "a repo-qualified name" "$(hook "pacman -S --needed extra/foo" | jq -r .hookSpecificOutput.updatedInput.command)" "pkexec pacman -S --needed --noconfirm -- extra/foo"
+for c in "sudo pacman -S foo && rm -rf ~" "sudo pacman -S foo; reboot" 'sudo pacman -S $(cat x)' "sudo pacman -S --config /tmp/x foo" \
+	"sudo pacman -Syu foo" "sudo pacman -R foo" "sudo pacman -S" "paru -S foo" "sudo pacman -S 'foo bar'" "sudo pacman -S foo*"; do
+	is "left alone: $c" "$(hook "$c")" ""
+done
+is "other tools: left alone" "$(jq -nc '{tool_name:"Read",tool_input:{}}' | "$H")" ""
+
 [ "$fails" = 0 ] && echo "scripts-test: passed" || { echo "scripts-test: $fails failed"; exit 1; }

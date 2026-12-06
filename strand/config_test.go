@@ -39,9 +39,13 @@ func TestClaudeHooks(t *testing.T) {
 	if n := len(hooks["Stop"].([]any)); n != 2 {
 		t.Errorf("Stop should keep its hook and gain ours: %d entries", n)
 	}
-	pre := hooks["PreToolUse"].([]any)[0].(map[string]any)
-	if pre["matcher"] != "AskUserQuestion" {
-		t.Errorf("PreToolUse matcher: %v", pre["matcher"])
+	pre := hooks["PreToolUse"].([]any)
+	if m := pre[0].(map[string]any)["matcher"]; m != "AskUserQuestion" {
+		t.Errorf("PreToolUse matcher: %v", m)
+	}
+	// installs ask for your password on the island: Bash goes to claude-install.sh
+	if len(pre) != 2 || pre[1].(map[string]any)["matcher"] != "Bash" || !mentions(pre[1], "claude-install.sh") {
+		t.Errorf("PreToolUse should also hook Bash for installs: %v", pre)
 	}
 	// running again adds nothing
 	if out, _ := claudeHooks(); !strings.Contains(out, "already") {

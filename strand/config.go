@@ -20,19 +20,26 @@ func claudeHooks() (string, error) {
 			return "", fmt.Errorf("%s isn't valid JSON, so strand left it alone: %w", path, err)
 		}
 	}
-	hook := "~/.local/share/glint/claude-hook.sh"
-	if shareDir != filepath.Join(home, ".local", "share") {
-		hook = filepath.Join(shareDir, "glint", "claude-hook.sh")
+	at := func(script string) string {
+		if shareDir != filepath.Join(home, ".local", "share") {
+			return filepath.Join(shareDir, "glint", script)
+		}
+		return "~/.local/share/glint/" + script
 	}
+	// toasts (claude-hook.sh, or an old install's claude-toast.sh), and installs
+	// that ask for your password on the island (claude-install.sh)
+	toast := []string{"claude-hook.sh", "claude-toast.sh"}
 	events := []struct {
-		name, matcher string
-		timeout       int
+		name, matcher, script string
+		timeout               int
+		known                 []string
 	}{
-		{"PermissionRequest", "", 300},
-		{"PreToolUse", "AskUserQuestion", 300},
-		{"PostToolUse", "AskUserQuestion", 10},
-		{"Stop", "", 10},
-		{"Notification", "", 10},
+		{"PermissionRequest", "", "claude-hook.sh", 300, toast},
+		{"PreToolUse", "AskUserQuestion", "claude-hook.sh", 300, toast},
+		{"PostToolUse", "AskUserQuestion", "claude-hook.sh", 10, toast},
+		{"Stop", "", "claude-hook.sh", 10, toast},
+		{"Notification", "", "claude-hook.sh", 10, toast},
+		{"PreToolUse", "Bash", "claude-install.sh", 15, []string{"claude-install.sh"}},
 	}
 	hooks, _ := m["hooks"].(map[string]any)
 	if hooks == nil {
@@ -41,15 +48,19 @@ func claudeHooks() (string, error) {
 	var added []string
 	for _, ev := range events {
 		list, _ := hooks[ev.name].([]any)
-		if mentions(list, "claude-hook.sh", "claude-toast.sh") {
+		if mentions(list, ev.known...) {
 			continue
 		}
-		entry := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": hook, "timeout": ev.timeout}}}
+		entry := map[string]any{"hooks": []any{map[string]any{"type": "command", "command": at(ev.script), "timeout": ev.timeout}}}
 		if ev.matcher != "" {
 			entry["matcher"] = ev.matcher
 		}
 		hooks[ev.name] = append(list, entry)
-		added = append(added, ev.name)
+		name := ev.name
+		if ev.script != "claude-hook.sh" {
+			name += " (" + ev.matcher + ")"
+		}
+		added = append(added, name)
 	}
 	linked, err := linkLegacyHook()
 	if err != nil {
