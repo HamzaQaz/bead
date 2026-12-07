@@ -50,10 +50,12 @@ Singleton {
     property alias nightTemp: a.nightTemp           // its colour temperature, K (2500 to 6000)
     property alias gameMode: a.gameMode             // performance, no blur or animations while a game is fullscreen
 
-    // the island's monitor: chosen, or Hyprland's first (id 0; Quickshell's own
-    // screen order doesn't follow it, so screens[0] could be a side monitor)
+    // the island's monitor: chosen, or the one at 0,0 (the screen the others are
+    // placed around), else Hyprland's first. Not id 0 alone: ids follow whichever
+    // screen connects first, so a side monitor took over after some boots. And
+    // not screens[0]: Quickshell's own order doesn't follow Hyprland's either
     readonly property string home: islandScreen || Quickshell.env("BEAD_ISLAND_SCREEN")
-        || ([...Hyprland.monitors.values].sort((a, b) => a.id - b.id)[0]?.name ?? Quickshell.screens[0]?.name ?? "")
+        || ([...Hyprland.monitors.values].sort((a, b) => ((a.x || a.y) ? 1 : 0) - ((b.x || b.y) ? 1 : 0) || a.id - b.id)[0]?.name ?? Quickshell.screens[0]?.name ?? "")
 
     FileView {
         id: file
