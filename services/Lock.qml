@@ -115,8 +115,27 @@ Singleton {
     Component.onCompleted: {
         const said = parseInt(Quickshell.env("BEAD_LOGIN_LOCK") || "0");
         if (said > 0 && Math.abs(Date.now() / 1000 - said) < 60) { root.atLogin = true; root.cold = true; root.locked = true; }
+        else if (lockedMark.text().trim() === "1") relock.running = true;   // see below
         else atLogin.running = true;
     }
+
+    // ── locked across a restart ──
+    // While locked, a mark in $XDG_RUNTIME_DIR says so. bead restarting (an
+    // update, `bead restart`, a crash) takes its lock surface with it, and
+    // Hyprland then shows its "lockscreen app died" page; the new bead finds
+    // the mark and locks again at once, so the session never sits on that page.
+    // Unlocking removes the mark; logging out clears $XDG_RUNTIME_DIR.
+    readonly property string lockedPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/bead/locked"
+    FileView { id: lockedMark; path: root.lockedPath; blockLoading: true; printErrors: false }
+    // Hyprland only lets a new lock take over a dead one with
+    // misc:allow_session_lock_restore; without it the lock is refused and bead
+    // dies with it. So it's switched on first (Lua config, else hyprland.conf)
+    Process {
+        id: relock
+        command: ["sh", "-c", "hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })' 2>/dev/null | grep -qx ok || hyprctl keyword misc:allow_session_lock_restore 1 >/dev/null 2>&1; :"]
+        onExited: { root.cold = true; root.locked = true; }
+    }
+    onLockedChanged: Quickshell.execDetached(["sh", "-c", root.locked ? 'mkdir -p "${1%/*}" && echo 1 >"$1"' : 'rm -f "$1"', "sh", root.lockedPath])
 
     Timer { id: previewEnd; interval: 20000; onTriggered: if (!root.locked) { root.preview = false; root.atLogin = false; root.cold = false; } }
 
