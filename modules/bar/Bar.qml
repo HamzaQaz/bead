@@ -139,7 +139,9 @@ Scope {
                 implicitWidth: 1
                 implicitHeight: 1
                 color: "transparent"
-                exclusiveZone: scope.fullscreen ? 0 : Math.ceil(size) // whole px, never less than the frame
+                // whole px, never less than the frame. The space is taken as the
+                // frame arrives (or at once under a lock at login, where nobody sees)
+                exclusiveZone: scope.fullscreen || !(Boot.ready || (Lock.cold && Lock.locked)) ? 0 : Math.ceil(size)
                 mask: Region {}
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "bead-exclusion"
@@ -172,6 +174,14 @@ Scope {
             WlrLayershell.keyboardFocus: panel ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             // only the bar (and an open panel) takes input; the rest lets clicks through
             mask: Region { item: body; Region { item: popout } }
+
+            // arriving: once bead has caught up (Boot.ready) the frame and bar
+            // fade in while the windows glide to their new size, instead of
+            // appearing in one frame part-way through loading. Started locked
+            // (Lock.cold), they wait and come in as the lock clears.
+            property real arrive: Boot.ready && !(Lock.cold && Lock.locked) ? 1 : 0
+            Behavior on arrive { NumberAnimation { duration: Motion.fade(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.out } }
+            Binding { target: win.contentItem; property: "opacity"; value: win.arrive }
 
             // ── panels: Wi-Fi, Bluetooth, tray. One at a time; click outside closes ──
             property string panel: ""

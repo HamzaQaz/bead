@@ -18,6 +18,10 @@ Singleton {
     property bool locked: false
     property bool preview: false
     property bool atLogin: false   // this lock is the one at login: the lock screen greets you instead
+    // a lock with no desktop behind it worth showing (bead started locked):
+    // the lock screen comes up out of black, and unlocking clears to the
+    // wallpaper instead of fading back to a still of the desktop
+    property bool cold: false
     readonly property bool shown: locked || preview
     // where each screen's bar clock is (screen name → rect, screen coords),
     // published by the bar as the lock appears: unlocking, the lock clock
@@ -68,7 +72,7 @@ Singleton {
         id: exitTimer
         interval: 470 // the screen's exit takes 440 ms
         onTriggered: {
-            root.locked = false; root.preview = false; root.atLogin = false; root.reset();
+            root.locked = false; root.preview = false; root.atLogin = false; root.cold = false; root.reset();
             Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/*.ppm', "sh", root.stillDir]);
         }
     }
@@ -104,16 +108,24 @@ Singleton {
         command: ["sh", Quickshell.shellPath("services/lock-at-login.sh"), Settings.lockAtLogin, root.loginMark]
         onExited: code => { if (code === 0) { root.atLogin = true; root.lock(); } }
     }
-    Component.onCompleted: atLogin.running = true
+    // `bead start` has already decided (BEAD_LOGIN_LOCK, the time it said
+    // yes): bead starts locked, before the bar or anything else is on screen,
+    // and with no still to take, since there's no desktop yet. Started some
+    // other way (qs -p), bead asks here and locks a moment after it appears.
+    Component.onCompleted: {
+        const said = parseInt(Quickshell.env("BEAD_LOGIN_LOCK") || "0");
+        if (said > 0 && Math.abs(Date.now() / 1000 - said) < 60) { root.atLogin = true; root.cold = true; root.locked = true; }
+        else atLogin.running = true;
+    }
 
-    Timer { id: previewEnd; interval: 20000; onTriggered: if (!root.locked) { root.preview = false; root.atLogin = false; } }
+    Timer { id: previewEnd; interval: 20000; onTriggered: if (!root.locked) { root.preview = false; root.atLogin = false; root.cold = false; } }
 
     IpcHandler {
         target: "lock"
         function lock(): void { root.lock(); }
         function preview(): void { if (!root.locked) { root.reset(); root.preview = true; previewEnd.restart(); } }
         // the same, as it looks at login
-        function previewLogin(): void { if (!root.locked) { root.reset(); root.atLogin = true; root.preview = true; previewEnd.restart(); } }
+        function previewLogin(): void { if (!root.locked) { root.reset(); root.atLogin = true; root.cold = true; root.preview = true; previewEnd.restart(); } }
         function isLocked(): bool { return root.locked; }
         // close a preview (never unlocks a real lock)
         function endPreview(): void { if (root.preview && !root.locked) root.leave(); }

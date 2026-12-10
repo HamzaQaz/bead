@@ -1219,6 +1219,8 @@ Scope {
             readonly property bool open: expanded || root.pinnedOn === modelData.name
             readonly property bool showsActivity: root.activity !== ""
             readonly property bool tucked: root.hidden || root.fullscreen || (root.covered && !IslandShape.previewing) || !root.settled
+                || !Boot.ready                // still loading: it comes out with the frame
+                || (Lock.cold && Lock.locked) // started locked: it comes out as the lock clears
             readonly property string state: Passkey.active || Polkit.active ? "passkey" : Updates.shown && Updates.phase !== "" && root.pinnedOn === "" ? "update" : Voice.active ? "voice" : root.overviewOpen ? "overview" : root.launcherOpen ? "launcher" : open ? "open" : shelfShown ? "shelf" : mediaCard || (root.mediaPinned && root.playing) ? "media" : showsActivity ? "activity" : tucked && !Dictation.active && !Voice.active && !(Activities.items.length > 0 && !root.fullscreen) ? "tucked" : "rest"
             onStateChanged: {
                 // see tuckW: keep a small state's width; a big one (dashboard,

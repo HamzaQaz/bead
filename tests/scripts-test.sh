@@ -89,6 +89,17 @@ is "auto, getty autologin: lock" "$(at auto)" "lock"
 rm -r "$E/etc/systemd"
 is "on: always lock" "$(at on)" "lock"
 is "off: never" "$(at off)" "no"
+# `bead start` decides before the shell shows anything, and says so to it
+# (BEAD_LOGIN_LOCK, the time): once per login, never from an inherited value
+P=$T/start; mkdir -p "$P/bin" "$P/share/bead/services" "$P/stub" "$P/conf/bead"
+cp "$(dirname "$0")/../bin/bead" "$P/bin/bead"; cp "$L" "$P/share/bead/services/"
+printf '#!/bin/sh\n[ "$3" = kill ] && exit 0\necho "lock=${BEAD_LOGIN_LOCK:+yes}"\n' >"$P/stub/qs"; chmod +x "$P/stub/qs"
+start() { PATH="$P/stub:$PATH" XDG_RUNTIME_DIR="$P/run" XDG_CONFIG_HOME="$P/conf" XDG_STATE_HOME="$P/state" BEAD_LOGIN_LOCK=stale sh "$P/bin/bead" start; }
+echo '{"lockAtLogin":"on"}' >"$P/conf/bead/settings.json"
+is "bead start, first of the login: starts locked" "$(start)" "lock=yes"
+is "bead start again (a restart): not locked" "$(start)" "lock="
+rm -rf "$P/run"; echo '{"lockAtLogin":"off"}' >"$P/conf/bead/settings.json"
+is "bead start, lock at login off: not locked" "$(start)" "lock="
 
 echo "claude install hook"
 H=glint/claude-install.sh

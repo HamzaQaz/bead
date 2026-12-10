@@ -46,6 +46,10 @@ Item {
     // entrance), and everything leaves together
     function stage(a: real, b: real): real { return ease((enter - a) / (b - a)) * (1 - ease(leave * 1.15)); }
     readonly property real bg: ease(enter / 0.6) * (1 - ease(leave))
+    // started locked (Lock.cold): nothing is behind the lock yet, so the
+    // wallpaper comes up out of black, and unlocking sharpens it into the
+    // desktop's own instead of fading it away
+    readonly property bool cold: Lock.cold
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
@@ -83,8 +87,8 @@ Item {
     ScreencopyView {
         id: copy
         anchors.fill: parent
-        captureSource: still.status === Image.Ready ? null : root.screen
-        visible: still.status !== Image.Ready
+        captureSource: still.status === Image.Ready || root.cold ? null : root.screen
+        visible: still.status !== Image.Ready && !root.cold
         live: false
     }
     Image {
@@ -100,11 +104,12 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: root.hasWall ? wall : still.status === Image.Ready ? still : copy
-        opacity: root.hasWall ? root.bg : 1
+        visible: root.hasWall || !root.cold
+        opacity: !root.hasWall ? 1 : root.cold ? root.ease(root.enter / 0.6) : root.bg
         autoPaddingEnabled: false
         blurEnabled: true
         blurMax: root.hasWall ? 32 : 64
-        blur: root.hasWall ? 0.35 : 0.85 * root.bg
+        blur: !root.hasWall ? 0.85 * root.bg : root.cold ? 0.35 * (1 - root.ease(root.leave)) : 0.35
         brightness: -0.06 * root.bg
     }
     Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.frame, 0.12 * root.bg) }

@@ -9,8 +9,16 @@ start)
 	mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/bead"
 	qs -p "$share" kill >/dev/null 2>&1
 	# size: $BEAD_SCALE, else Settings → Appearance → Size (settings.json), else 1
-	scale=${BEAD_SCALE:-$(jq -r '.scale // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/bead/settings.json" 2>/dev/null)}
-	QT_SCALE_FACTOR=${scale:-1} exec qs -p "$share" -n -d ;;
+	conf=${XDG_CONFIG_HOME:-$HOME/.config}/bead/settings.json
+	scale=${BEAD_SCALE:-$(jq -r '.scale // empty' "$conf" 2>/dev/null)}
+	# the lock at login (services/Lock.qml) is decided here, before bead shows
+	# anything: it then starts locked, instead of the bar appearing on an
+	# empty desktop first. The time says the answer is fresh: programs bead
+	# opens inherit it, and a later `bead start` from one must not lock.
+	login=
+	mode=$(jq -r '.lockAtLogin // empty' "$conf" 2>/dev/null)
+	sh "$share/services/lock-at-login.sh" "${mode:-auto}" "${XDG_RUNTIME_DIR:-/tmp}/bead/logged-in" 2>/dev/null && login=$(date +%s)
+	BEAD_LOGIN_LOCK=$login QT_SCALE_FACTOR=${scale:-1} exec qs -p "$share" -n -d ;;
 stop) exec qs -p "$share" kill ;;
 restart)
 	# The bar and island blink out for a second and come back; the rest of
