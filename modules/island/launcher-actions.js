@@ -3,14 +3,15 @@
 // open window or a file. Plain logic (tests/tst_launcher_actions.qml);
 // LauncherView.qml shows the list and carries the actions out.
 //
-// row:   { kind, name, running (an app's open windows), ws (a window's workspace) }
+// row:   { kind, name, running (an app's open windows), ws (a window's workspace),
+//          numbers and canCall (a contact: its numbers, and whether the phone can call now) }
 // typed: what's in the search box while the actions show: a number picks a
 //        workspace, anything else narrows the list
 // ctx:   { here: the workspace you're on }
 
 var words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-function hasActions(kind) { return kind === "app" || kind === "win" || kind === "file"; }
+function hasActions(kind) { return kind === "app" || kind === "win" || kind === "file" || kind === "contact"; }
 
 // the workspace in what was typed ("3", "workspace 7", "ten"): 1 to 10, or 0
 function workspaceIn(typed) {
@@ -45,8 +46,16 @@ function actionsFor(row, typed, ctx) {
         all.push({ id: "open", title: "Open", sub: row.name, glyph: "open_in_new" });
         all.push({ id: "folder", title: "Show in its folder", sub: "Opens the folder it's in", glyph: "folder_open" });
         all.push({ id: "copy_path", title: "Copy its path", sub: "To the clipboard", glyph: "content_copy" });
+    } else if (row.kind === "contact") {
+        // each number: call it (through the phone), text it, copy it
+        var nums = row.numbers || [], many = nums.length > 1;
+        nums.forEach(function (n, i) {
+            if (row.canCall) all.push({ id: "call", n: i, title: "Call " + (many ? n : row.name), sub: many ? row.name : n, glyph: "call" });
+            all.push({ id: "text", n: i, title: "Text " + (many ? n : row.name), sub: many ? row.name : n, glyph: "sms" });
+        });
+        nums.forEach(function (n, i) { all.push({ id: "copy_number", n: i, title: "Copy " + n, sub: "To the clipboard", glyph: "content_copy" }); });
     }
-    if (ws) return all.filter(function (a) { return a.ws === ws; });
+    if (ws && row.kind !== "contact") return all.filter(function (a) { return a.ws === ws; });
     var q = String(typed).trim().toLowerCase();
     return q ? all.filter(function (a) { return a.title.toLowerCase().indexOf(q) >= 0; }) : all;
 }

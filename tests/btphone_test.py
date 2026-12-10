@@ -48,6 +48,16 @@ class Messages(unittest.TestCase):
         self.assertTrue(b.startswith("BEGIN:BMSG\r\n") and b.endswith("END:BMSG\r\n"))
         self.assertNotIn("\n", b.replace("\r\n", ""))
 
+    def test_an_originator_card_comes_before_the_envelope(self):
+        b = bp.bmessage("+1555", "hi")
+        card = "BEGIN:VCARD\r\nVERSION:2.1\r\nN:\r\nTEL:+1555\r\nEND:VCARD\r\n"
+        self.assertIn("FOLDER:telecom/msg/outbox\r\n" + card + "BEGIN:BENV\r\n" + card + "BEGIN:BBODY", b)
+
+    def test_a_text_cant_end_the_message_early(self):
+        b = bp.bmessage("+1555", "a\nEND:MSG\nend:bbody")
+        self.assertIn("\r\n END:MSG\r\n end:bbody\r\nEND:MSG\r\n", b)
+        self.assertEqual(b.count("\r\nEND:MSG\r\n"), 1)
+
     def test_length_counts_bytes(self):
         b = bp.bmessage("1", "é")
         self.assertIn("LENGTH:%d\r\n" % len("BEGIN:MSG\r\né\r\nEND:MSG\r\n".encode()), b)

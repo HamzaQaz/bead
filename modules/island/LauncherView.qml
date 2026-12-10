@@ -56,12 +56,13 @@ Item {
     // gives a workspace number ──
     property var acting: null      // the row (an app, a window or a file)
     property var actingBack: null  // { mode, text, index }: what to go back to
-    function rowName(r: var): string { return r.kind === "app" ? r.e.name : r.kind === "win" ? r.w.name : r.kind === "file" ? r.f.name : ""; }
+    function rowName(r: var): string { return r.kind === "app" ? r.e.name : r.kind === "win" ? r.w.name : r.kind === "file" ? r.f.name : r.kind === "contact" ? r.c.name : ""; }
     function appWindows(e: var): list<var> {
         return Hyprland.toplevels.values.filter(t => Apps.entryFor(t.wayland?.appId ?? t.lastIpcObject?.class ?? "")?.id === e.id);
     }
     function rowInfo(r: var): var {
-        return { kind: r.kind, name: rowName(r), running: r.kind === "app" ? appWindows(r.e).length : 0, ws: r.kind === "win" ? (r.w.t.workspace?.id ?? 0) : 0 };
+        return { kind: r.kind, name: rowName(r), running: r.kind === "app" ? appWindows(r.e).length : 0, ws: r.kind === "win" ? (r.w.t.workspace?.id ?? 0) : 0,
+            numbers: r.kind === "contact" ? r.c.numbers : [], canCall: Calls.gateways.length > 0 };
     }
     function enterActions(): bool {
         const r = results[current];
@@ -110,7 +111,14 @@ Item {
             if (a.act === "open") Quickshell.execDetached(["xdg-open", r.f.path]);
             else if (a.act === "folder") Quickshell.execDetached(["xdg-open", r.f.isDir ? r.f.path : r.f.path.slice(0, r.f.path.lastIndexOf("/")) || "/"]);
             else if (a.act === "copy_path") Quickshell.execDetached(["wl-copy", r.f.path]);
-        }
+        } else if (r.kind === "contact") contactDo(a.act, r.c, a.n ?? 0);
+    }
+    // a contact: call (through the phone), text (Settings → Phone, ready to write), copy
+    function contactDo(act: string, c: var, i: int): void {
+        const n = c.numbers[i] ?? c.numbers[0];
+        if (act === "call") { if (!Calls.dial(n)) root.say("call", "Connect your phone over Bluetooth to call", "info"); }
+        else if (act === "text") { PhoneData.composeTo = n; PhoneData.composeName = c.name; SettingsApp.show("phone"); }
+        else if (act === "copy_number") Quickshell.execDetached(["wl-copy", n]);
     }
     readonly property var modes: ({
         "?": { label: "Ask Claude", hint: "Ask anything" },
@@ -118,6 +126,7 @@ Item {
         ";": { label: "Clipboard", hint: "Search what you copied" },
         ":": { label: "Emoji", hint: "Search emoji and symbols" },
         "/": { label: "Files", hint: "Search your home folder" },
+        "@": { label: "Contacts", hint: "Call or text someone, through your phone" },
         "#": { label: "Keys", hint: "Search bead's keyboard shortcuts" },
         "+": { label: "Install", hint: "Search the repos, Flathub and the AUR" }
     })
@@ -430,6 +439,10 @@ Item {
             return rows;
         }
         if (filing) return files.map(f => ({ kind: "file", f: f }));
+        if (q.startsWith("@")) {
+            const cq = q.slice(1).trim();
+            return (cq ? PhoneData.find(cq) : PhoneData.contacts.slice(0, 30)).map(c => ({ kind: "contact", c: c }));
+        }
         if (q.startsWith("?")) return askText ? [{ kind: "ask", q: askText }] : [];
         if (q.startsWith(">")) {
             const a = q.slice(1).trim().toLowerCase();
@@ -460,7 +473,14 @@ Item {
         if (mathy && calc.result) out.push({ kind: "calc" });
         // open windows that match, above the apps: Enter switches to one
         if (q && !mathy) out.push(...windowsFor(q).map(w => ({ kind: "win", w: w })));
-        return out.concat(Apps.search(q).slice(0, 40).map(e => ({ kind: "app", e: e })));
+        const apps = Apps.search(q).slice(0, 40).map(e => ({ kind: "app", e: e }));
+        // contacts that match: after the apps whose name starts a word with what you typed
+        // (at most three, so a contact is never far down), before the looser matches
+        const people = q.length >= 2 && !mathy ? PhoneData.find(q).slice(0, 3).map(c => ({ kind: "contact", c: c })) : [];
+        const lq = q.toLowerCase();
+        const strong = r => r.e.name.toLowerCase().split(/[\s\-_.]+/).some(w => w.startsWith(lq)) || r.e.name.toLowerCase().startsWith(lq);
+        const lead = people.length ? Math.min(3, apps.findIndex(r => !strong(r)) < 0 ? apps.length : apps.findIndex(r => !strong(r))) : apps.length;
+        return out.concat(apps.slice(0, lead), people, apps.slice(lead));
     }
     onResultsChanged: { current = 0; confirming = ""; }
 
@@ -482,6 +502,12 @@ Item {
             close();
             if (copyOnly) Quickshell.execDetached(["wl-copy", r.f.path]);
             else Quickshell.execDetached(["xdg-open", r.f.path]);
+        }
+        else if (r.kind === "contact") {
+            // Enter calls when the phone can, else texts; Shift+Enter copies the number
+            const act = copyOnly ? "copy_number" : Calls.gateways.length ? "call" : "text";
+            close();
+            contactDo(act, r.c, 0);
         }
         else if (r.kind === "calc") { Quickshell.execDetached(["wl-copy", calc.result]); close(); }
         else if (r.kind === "key") return; // a list to read
@@ -517,7 +543,7 @@ Item {
         Icon {
             x: 14
             anchors.verticalCenter: parent.verticalCenter
-            name: root.acting ? "bolt" : root.asking ? "auto_awesome" : root.clipping ? "content_paste" : root.emojiing ? "mood" : root.filing ? "folder_open" : root.keying ? "keyboard" : root.installing ? "download" : root.query.trim().startsWith(">") ? "bolt" : root.mathy ? "calculate" : "search"
+            name: root.acting ? "bolt" : root.query.startsWith("@") ? "person" : root.asking ? "auto_awesome" : root.clipping ? "content_paste" : root.emojiing ? "mood" : root.filing ? "folder_open" : root.keying ? "keyboard" : root.installing ? "download" : root.query.trim().startsWith(">") ? "bolt" : root.mathy ? "calculate" : "search"
             color: root.asking ? Theme.tone("action") : Theme.subtext
             size: 20
         }
@@ -753,6 +779,7 @@ Item {
                         name: row.modelData.kind === "calc" ? "calculate" : row.modelData.kind === "action" ? row.a.glyph
                             : row.modelData.kind === "ask" ? "auto_awesome" : row.modelData.kind === "clip" ? (row.modelData.c.pinned ? "keep" : root.clipGlyph(row.modelData.c.type))
                             : row.modelData.kind === "win" ? "select_window"
+                            : row.modelData.kind === "contact" ? "person"
                             : row.modelData.kind === "key" ? "keyboard"
                             : row.modelData.kind === "file" ? root.fileGlyph(row.modelData.f) : "apps"
                     }
@@ -802,6 +829,7 @@ Item {
                             : row.modelData.c.text.replace(/\s+/g, " ").trim())
                         : row.modelData.kind === "emoji" ? row.modelData.m.name
                         : row.modelData.kind === "file" ? row.modelData.f.name
+                        : row.modelData.kind === "contact" ? row.modelData.c.name
                         : row.modelData.kind === "key" ? KeySheet.title(row.modelData.k.what)
                         : row.confirm ? "Press Enter again to " + row.a.title.toLowerCase() : row.a.title
                 }
@@ -820,6 +848,7 @@ Item {
                         : row.modelData.kind === "emoji" ? (row.sel ? "Enter types it  ·  Shift+Enter copies" : "")
                         : row.modelData.kind === "file" ? (row.sel ? "Enter opens  ·  Shift+Enter copies the path" : row.modelData.f.dir)
                         : row.modelData.kind === "key" ? row.modelData.k.group
+                        : row.modelData.kind === "contact" ? (row.sel ? (Calls.gateways.length ? "Enter calls" : "Enter texts") + "  ·  Shift+Enter copies the number" : row.modelData.c.numbers.join("  ·  "))
                         : row.a.sub
                 }
             }

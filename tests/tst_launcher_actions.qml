@@ -71,6 +71,25 @@ TestCase {
         compare(ids(LA.actionsFor({ kind: "file", name: "notes.md" }, "", { here: 1 })), ["open", "folder", "copy_path"]);
     }
 
+    function test_contact_can_be_called_texted_or_copied() {
+        compare(ids(LA.actionsFor({ kind: "contact", name: "Mum", numbers: ["+1555"], canCall: true }, "", { here: 1 })), ["call", "text", "copy_number"]);
+        const a = LA.actionsFor({ kind: "contact", name: "Mum", numbers: ["+1555"], canCall: true }, "", { here: 1 });
+        compare(a[0].title, "Call Mum");
+        compare(a[0].sub, "+1555");
+    }
+    function test_contact_without_the_phone_only_texts_and_copies() {
+        compare(ids(LA.actionsFor({ kind: "contact", name: "Mum", numbers: ["+1555"], canCall: false }, "", { here: 1 })), ["text", "copy_number"]);
+    }
+    function test_contact_with_two_numbers_names_each() {
+        const a = LA.actionsFor({ kind: "contact", name: "Ada", numbers: ["111", "222"], canCall: true }, "", { here: 1 });
+        compare(ids(a), ["call", "text", "call", "text", "copy_number", "copy_number"]);
+        compare(a[2].title, "Call 222");
+        compare(a[2].n, 1);
+    }
+    function test_digits_narrow_a_contacts_actions_not_pick_a_workspace() {
+        compare(ids(LA.actionsFor({ kind: "contact", name: "Ada", numbers: ["111", "222"], canCall: true }, "222", { here: 1 })), ["call", "text", "copy_number"]);
+    }
+
     // ── filtering, and rows without actions ──
     function test_typing_words_narrows_the_actions() {
         const a = LA.actionsFor({ kind: "win", name: "Firefox", ws: 4 }, "clo", { here: 1 });
@@ -81,7 +100,7 @@ TestCase {
             compare(LA.actionsFor({ kind: kind, name: "x" }, "", { here: 1 }).length, 0);
             verify(!LA.hasActions(kind));
         }
-        verify(LA.hasActions("app") && LA.hasActions("win") && LA.hasActions("file"));
+        verify(LA.hasActions("app") && LA.hasActions("win") && LA.hasActions("file") && LA.hasActions("contact"));
     }
 
     // ── the workspace someone typed ──

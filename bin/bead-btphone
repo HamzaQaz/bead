@@ -81,12 +81,22 @@ def map_time(stamp):
         return 0
 
 
+def _body(text):
+    # a line that starts like the format's own markers (END:MSG) is indented, so it stays text
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\r\n".join(" " + l if re.match(r"\s*(BEGIN|END):", l, re.I) else l for l in lines)
+
+
 def bmessage(number, text):
-    """A text to push, as MAP's bMessage (CRLF lines, LENGTH covers the MSG block)."""
-    msg = "BEGIN:MSG\r\n" + text.replace("\r\n", "\n").replace("\n", "\r\n") + "\r\nEND:MSG\r\n"
+    """A text to push, as MAP's bMessage: CRLF lines, an originator vCard, then the
+    envelope with the recipient; LENGTH counts the MSG block's bytes. iPhones answer
+    "Internal Server Error" without the originator card."""
+    to = re.sub(r"[^\d+*#]", "", number)
+    msg = "BEGIN:MSG\r\n" + _body(text) + "\r\nEND:MSG\r\n"
+    card = "BEGIN:VCARD\r\nVERSION:2.1\r\nN:\r\nTEL:" + to + "\r\nEND:VCARD\r\n"
     return ("BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:UNREAD\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
-            "BEGIN:BENV\r\nBEGIN:VCARD\r\nVERSION:2.1\r\nN:\r\nTEL:" + re.sub(r"[^\d+*#]", "", number) + "\r\nEND:VCARD\r\n"
-            "BEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + str(len(msg.encode())) + "\r\n" + msg
+            + card + "BEGIN:BENV\r\n" + card
+            + "BEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + str(len(msg.encode())) + "\r\n" + msg
             + "END:BBODY\r\nEND:BENV\r\nEND:BMSG\r\n")
 
 
@@ -162,7 +172,8 @@ def main(argv):
                     listed = m.ListMessages(folder, {"MaxCount": dbus.UInt16(n), "SubjectLength": dbus.Byte(255)})
                 except dbus.DBusException:
                     continue
-                for path, p in listed:
+                # a{oa{sv}}: a dict (older obexd: a list of pairs)
+                for path, p in (listed.items() if hasattr(listed, "items") else listed):
                     sent = folder == "sent"
                     out.append({"id": str(path).rsplit("/", 1)[-1], "folder": folder,
                                 "name": str(p.get("Recipient" if sent else "Sender", "")),
@@ -178,12 +189,12 @@ def main(argv):
                 say(error="send", code="failed", detail="Nothing to send")
                 return 1
             m = dbus.Interface(obj, "org.bluez.obex.MessageAccess1")
-            m.SetFolder("/telecom/msg")
+            m.SetFolder("/telecom/msg/outbox")
             fd, path = tempfile.mkstemp(prefix="bead-msg-", suffix=".bmsg")
             with os.fdopen(fd, "w", newline="") as f:
                 f.write(bmessage(number, text))
             try:
-                transfer, _ = m.PushMessage(path, "outbox", {"Charset": "utf8"})
+                transfer, _ = m.PushMessage(path, "", {"Charset": "utf8"})
                 ok = wait(transfer)
             finally:
                 os.unlink(path)

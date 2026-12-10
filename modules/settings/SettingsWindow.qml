@@ -1468,15 +1468,13 @@ FloatingWindow {
                             Row {
                                 spacing: 8
                                 Word { visible: Calls.gateways.length > 0; text: "Call"; glyph: "call"; onHit: Calls.dial(modelData.numbers[0]) }
-                                Word { text: "Text"; glyph: "sms"; onHit: { texts.to = modelData.numbers[0]; texts.toName = modelData.name; } }
+                                Word { text: "Text"; glyph: "sms"; onHit: { PhoneData.composeTo = modelData.numbers[0]; PhoneData.composeName = modelData.name; } }
                             }
                         }
                     }
                 }
                 Group {
                     id: texts
-                    property string to: ""
-                    property string toName: ""
                     visible: shown && !!PhoneBt.phone
                     title: "Texts"
                     function when(t: real): string {
@@ -1494,14 +1492,14 @@ FloatingWindow {
                         Word { text: PhoneData.busy ? "Syncing…" : "Sync"; glyph: "sync"; onHit: PhoneData.sync() }
                     }
                     Setting {
-                        label: texts.to ? "To " + (texts.toName || PhoneData.nameFor(texts.to) || texts.to) : "New text"
-                        hint: PhoneData.sendNote || (texts.to ? "" : "Pick someone in Contacts, or Reply to a text")
+                        label: PhoneData.composeTo ? "To " + (PhoneData.composeName || PhoneData.nameFor(PhoneData.composeTo) || PhoneData.composeTo) : "New text"
+                        hint: PhoneData.sendNote || (PhoneData.composeTo ? "" : "Pick someone in Contacts, or Reply to a text")
                         words: "send text sms message reply"
                         Row {
                             spacing: 8
-                            Field { id: msgField; width: 260; placeholder: texts.to ? "Message" : "Number"; onAccepted: { if (!texts.to) { texts.to = text; text = ""; } else { PhoneData.send(texts.to, text); text = ""; } } }
-                            Word { visible: texts.to !== ""; text: "Send"; glyph: "send"; accent: true; onHit: { PhoneData.send(texts.to, msgField.text); msgField.text = ""; } }
-                            Btn { visible: texts.to !== ""; glyph: "close"; anchors.verticalCenter: parent.verticalCenter; onHit: { texts.to = ""; texts.toName = ""; PhoneData.sendNote = ""; } }
+                            Field { id: msgField; width: 260; placeholder: PhoneData.composeTo ? "Message" : "Number"; onAccepted: { if (!PhoneData.composeTo) { PhoneData.composeTo = text; text = ""; } else { PhoneData.send(PhoneData.composeTo, text); text = ""; } } }
+                            Word { visible: PhoneData.composeTo !== ""; text: "Send"; glyph: "send"; accent: true; onHit: { PhoneData.send(PhoneData.composeTo, msgField.text); msgField.text = ""; } }
+                            Btn { visible: PhoneData.composeTo !== ""; glyph: "close"; anchors.verticalCenter: parent.verticalCenter; onHit: { PhoneData.composeTo = ""; PhoneData.composeName = ""; PhoneData.sendNote = ""; } }
                         }
                     }
                     Repeater {
@@ -1514,7 +1512,7 @@ FloatingWindow {
                             hint: modelData.text + "  ·  " + texts.when(modelData.time)
                             words: "text sms message " + from + " " + modelData.text
                             last: index === Math.min(15, PhoneData.messages.length) - 1
-                            Word { visible: !!modelData.number; text: "Reply"; glyph: "reply"; onHit: { texts.to = modelData.number; texts.toName = from; } }
+                            Word { visible: !!modelData.number; text: "Reply"; glyph: "reply"; onHit: { PhoneData.composeTo = modelData.number; PhoneData.composeName = from; } }
                         }
                     }
                 }

@@ -17,6 +17,9 @@ Singleton {
     property string contactsError: ""   // "" | denied | unreachable | failed
     property string messagesError: ""
     property string sendNote: ""
+    // the text being written in Settings → Phone: to whom (the launcher's "Text" fills it in)
+    property string composeTo: ""
+    property string composeName: ""
     property real synced: 0
     readonly property bool busy: syncer.running || sender.running
     readonly property string address: PhoneBt.phone?.address ?? ""
