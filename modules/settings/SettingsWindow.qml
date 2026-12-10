@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "../../config/sizecheck.js" as SizeCheck
 import "../../config/look.js" as L
+import "../../config/hypr.js" as HJ
 import "../../services/focus.js" as FJ
 import "../../services/widgets.js" as WJ
 import "../island/keys.js" as KeySheet
@@ -50,6 +51,9 @@ FloatingWindow {
         { id: "widgets", s: "Customise", t: "Widgets", g: "widgets", d: "A server, a build or a number, on the island and the dashboard", k: "widget island server github ci number toggle command pin" },
         { id: "presets", s: "Customise", t: "Presets & sharing", g: "style", d: "Whole looks in one tap; save, copy and paste them", k: "preset theme look share import export minimal showcase calm snappy focus reset" },
         ...L.PAGES.map(p => ({ id: p.id, s: "Customise", t: p.t, g: p.g, d: p.d, k: "customise customize " + L.SCHEMA.filter(o => o.page === p.id).map(o => o.label).join(" ").toLowerCase() })),
+        ...HJ.PAGES.map(p => ({ id: p.id, s: "Hyprland", t: p.t, g: p.g, d: p.d, k: "hyprland " + HJ.SCHEMA.filter(o => o.page === p.id).map(o => o.label + " " + (o.opt ?? o.v)).join(" ").toLowerCase() })),
+        { id: "files", s: "Hyprland", t: "Config files", g: "description", d: "Every file, edited here: Hyprland's config and bead's own", k: "config file edit lua json hyprland.lua variables keybinds rules execs autostart env raw advanced" },
+        { id: "startup", s: "System", t: "Startup", g: "power_settings_new", d: "Login, the chime, what loads at boot, Discord status", k: "boot login startup autostart chime lock autologin discord presence persist" },
         { id: "power", s: "System", t: "Power & idle", g: "bedtime", d: "Locking, sleeping, and game mode", k: "lock suspend sleep screen off idle game shutdown reboot log out" },
         { id: "assistant", s: "System", t: "Assistant & voice", g: "graphic_eq", d: "Claude, voice commands and dictation", k: "ai pearl claude model voice dictation microphone" },
         { id: "keyboard", s: "System", t: "Keyboard shortcuts", g: "keyboard", d: "bead's keys", k: "keybinds shortcuts hotkeys keys" },
@@ -78,6 +82,7 @@ FloatingWindow {
         sizePick = "";
         Quickshell.execDetached(["setsid", "-f", "sh", "-c", 'sleep 0.8; exec "$1" restart', "sh", Paths.cmd("bead")]);
     }
+    property string editPath: ""   // Config files: the one open in the editor
     readonly property string settingsFile: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/bead/settings.json"
 
     // bead's keys (data/keys.json, as strand writes them into Hyprland's config)
@@ -472,6 +477,92 @@ FloatingWindow {
                     Opt { required property var modelData; required property int index; o: modelData; last: index === L.SCHEMA.filter(o => o.page === lp.pid && o.group === lg.modelData && o.type !== "apps").length - 1 }
                 }
             }
+        }
+    }
+
+    // ── Hyprland: rows drawn from config/hypr.js, kept by services/Hypr.qml ──
+    component HyprOpt: Setting {
+        id: ho
+        required property var o
+        readonly property var val: Hypr.v[o.k]
+        readonly property bool changed: Hypr.changed(o.k)
+        menu: () => [
+            { t: "Back to my config's", g: "restart_alt", enabled: ho.changed, act: () => Hypr.reset(ho.o.k) },
+            { t: "Copy name", g: "content_copy", act: () => { Quickshell.clipboardText = ho.o.opt ?? ho.o.v; } },
+            { sep: true },
+            { t: "Reset this page", g: "settings_backup_restore", danger: true, act: () => Hypr.resetPage(ho.o.page) }
+        ]
+        label: o.label
+        hint: (o.hint ? o.hint + " · " : "") + (o.opt ?? "$" + o.v) + (o.v && ho.changed ? " · applies on reload" : "")
+        words: "hyprland " + o.group + " " + (o.opt ?? o.v) + " " + (o.choices ? o.choices.map(c => c.t).join(" ") : "")
+        Row {
+            spacing: 10
+            Btn { visible: ho.changed; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; glyph: "restart_alt"; onHit: Hypr.reset(ho.o.k) }
+            Toggle { visible: ho.o.type === "bool"; anchors.verticalCenter: parent.verticalCenter; checked: ho.o.type === "bool" && !!ho.val; onToggled: Hypr.set(ho.o.k, !ho.val) }
+            Dropdown { visible: ho.o.type === "choice"; anchors.verticalCenter: parent.verticalCenter; options: ho.o.choices ?? []; value: ho.val; onChose: v => Hypr.set(ho.o.k, v) }
+            Row {
+                visible: ho.o.type === "num"
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+                Slider {
+                    width: 200; anchors.verticalCenter: parent.verticalCenter
+                    value: ho.o.type === "num" && typeof ho.val === "number" ? (ho.val - ho.o.min) / (ho.o.max - ho.o.min) : 0
+                    onMoved: f => Hypr.set(ho.o.k, ho.o.min + f * (ho.o.max - ho.o.min))
+                    onNudged: d => Hypr.set(ho.o.k, (ho.val ?? ho.o.min) + d * ho.o.step)
+                }
+                Text { width: 58; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.features: { "tnum": 1 }; color: Theme.subtext
+                    text: ho.o.type === "num" && typeof ho.val === "number" ? win.shownValue(ho.o, Number(ho.val.toFixed(2))) : "…" }
+            }
+            Row {
+                visible: ho.o.type === "color"
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+                Repeater {
+                    model: ho.o.type === "color" ? L.SWATCHES : []
+                    Rectangle {
+                        id: hsw
+                        required property string modelData
+                        anchors.verticalCenter: parent?.verticalCenter
+                        width: 22; height: 22; radius: 11
+                        color: modelData
+                        border.width: String(ho.val).slice(0, 7) === modelData ? 2 : 0
+                        border.color: Theme.text
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Hypr.set(ho.o.k, hsw.modelData) }
+                    }
+                }
+                Field { width: 96; height: 22; placeholder: "#rrggbb(aa)"; text: ho.o.type === "color" ? String(ho.val ?? "") : ""; onAccepted: Hypr.set(ho.o.k, text[0] === "#" ? text : "#" + text) }
+            }
+            Field {
+                visible: ho.o.type === "text" || ho.o.type === "key"
+                anchors.verticalCenter: parent.verticalCenter
+                width: ho.o.type === "key" ? 200 : 220
+                placeholder: ho.o.type === "key" ? "SUPER + KEY" : ""
+                text: ho.o.type === "text" || ho.o.type === "key" ? String(ho.val ?? "") : ""
+                onAccepted: Hypr.set(ho.o.k, text)
+            }
+        }
+    }
+    // where Hyprland's changes live, and whether they load at boot
+    component HyprBoot: Group {
+        title: "At boot"
+        Setting {
+            label: Hypr.hooked ? "Your changes load with Hyprland" : "Not loaded at boot yet"
+            hint: Hypr.hooked ? "hyprland.lua runs bead-vars.lua, bead-monitors.lua and bead-hypr.lua from ~/.config/hypr"
+                : Hypr.canHook ? "Until then bead re-applies them when it starts. Loading them adds three lines to hyprland.lua (a copy is kept first)"
+                : "Your hyprland.lua isn't bead's layout. Add these after your own settings: pcall(require, \"bead-hypr\") and pcall(require, \"bead-monitors\")"
+            words: "boot startup persist hyprland.lua hook keep"
+            last: Hypr.error === ""
+            Row {
+                spacing: 8
+                Action { visible: !Hypr.hooked && Hypr.canHook; accent: true; text: "Load at boot"; glyph: "bolt"; onHit: Hypr.hook() }
+                Action { visible: !Hypr.hooked && !Hypr.canHook; text: "Copy the lines"; glyph: "content_copy"; onHit: Quickshell.execDetached(["wl-copy", 'pcall(require, "bead-monitors")\npcall(require, "bead-hypr")']) }
+                Action { text: "Edit files"; glyph: "edit_note"; onHit: win.go("files") }
+            }
+        }
+        Setting {
+            visible: Hypr.error !== ""
+            label: "Hyprland said"; hint: Hypr.error; words: "error config"; last: true
+            Action { text: "Dismiss"; glyph: "close"; onHit: Hypr.error = "" }
         }
     }
 
@@ -1049,6 +1140,228 @@ FloatingWindow {
                 }
             }
 
+            // ── Hyprland: one page per part of config/hypr.js ──
+            Repeater {
+                model: HJ.PAGES
+                Page {
+                    id: hp
+                    required property var modelData
+                    required property int index
+                    pid: modelData.id
+                    // where it's kept: on the first page, and whenever it isn't loaded at boot yet
+                    HyprBoot { visible: shown && !win.searching && (hp.index === 0 || !Hypr.hooked) }
+                    Repeater {
+                        model: [...new Set(HJ.SCHEMA.filter(o => o.page === hp.modelData.id).map(o => o.group))]
+                        Group {
+                            id: hg
+                            required property string modelData
+                            title: modelData
+                            Repeater {
+                                model: HJ.SCHEMA.filter(o => o.page === hp.modelData.id && o.group === hg.modelData)
+                                HyprOpt { required property var modelData; required property int index; o: modelData; last: index === HJ.SCHEMA.filter(o => o.page === hp.modelData.id && o.group === hg.modelData).length - 1 }
+                            }
+                        }
+                    }
+                    Row {
+                        visible: !win.searching
+                        spacing: 10
+                        Word { text: "Back to my config's"; glyph: "restart_alt"; onHit: Hypr.resetPage(hp.modelData.id) }
+                        Word { text: "Reload Hyprland"; glyph: "refresh"; onHit: Quickshell.execDetached(["hyprctl", "reload"]) }
+                        Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
+                            text: { const n = Hypr.count(hp.modelData.id); return n ? n + (n === 1 ? " change" : " changes") + " from your config" : "As your config has it"; } }
+                    }
+                    Component.onCompleted: Hypr.refresh()
+                }
+            }
+
+            // ── Config files: any of them, edited in place ──
+            Page {
+                id: files
+                pid: "files"
+                readonly property string conf: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
+                property var list: []
+                property string note: ""
+                property bool bad: false        // the last save broke something: Undo puts the copy back
+                readonly property bool isHypr: win.editPath.indexOf(conf + "/hypr/") === 0
+                readonly property bool isJson: /\.json$/.test(win.editPath)
+                function short(p: string): string { return p.replace(Quickshell.env("HOME"), "~"); }
+                onVisibleChanged: if (visible) lister.running = true
+                Process {
+                    id: lister
+                    command: ["sh", "-c", 'for f in "$1"/hypr/hyprland.lua "$1"/hypr/*.lua "$1"/hypr/hyprland/*.lua "$1"/caelestia/hypr-*.lua "$1"/bead/*.json; do [ -f "$f" ] && echo "$f"; done | awk \'!seen[$0]++\'', "sh", files.conf]
+                    stdout: StdioCollector { onStreamFinished: files.list = text.split("\n").filter(Boolean) }
+                }
+                Repeater {
+                    model: [{ t: "Hyprland", re: "/hypr/" }, { t: "Hyprland overrides", re: "/caelestia/" }, { t: "bead", re: "/bead/" }]
+                    Group {
+                        id: fg
+                        required property var modelData
+                        readonly property var mine: files.list.filter(f => f.indexOf(modelData.re) >= 0)
+                        visible: shown && mine.length > 0
+                        title: modelData.t
+                        Repeater {
+                            model: fg.mine
+                            Setting {
+                                required property string modelData
+                                required property int index
+                                label: modelData.replace(/^.*\/(hypr|caelestia|bead)\//, "")
+                                hint: files.short(modelData)
+                                words: "config file edit " + modelData
+                                last: index === fg.mine.length - 1
+                                Row {
+                                    spacing: 8
+                                    Action { text: win.editPath === modelData ? "Editing" : "Edit"; accent: win.editPath === modelData; glyph: "edit"; onHit: { win.editPath = modelData; files.note = ""; files.bad = false; } }
+                                    Action { text: "Open"; glyph: "open_in_new"; onHit: Quickshell.execDetached(["xdg-open", modelData]) }
+                                }
+                            }
+                        }
+                    }
+                }
+                FileView {
+                    id: editFile
+                    path: win.editPath
+                    printErrors: false
+                    atomicWrites: true
+                    onLoaded: { editor.text = text(); editor.dirty = false; }
+                }
+                // saving: a copy first (name.bak-bead-edit), then the file; Hyprland's are
+                // reloaded and checked, and Undo puts the copy back if it complains
+                Process {
+                    id: backup
+                    command: ["cp", "-p", win.editPath, win.editPath + ".bak-bead-edit"]
+                    onExited: { editFile.setText(editor.text); editor.dirty = false; if (files.isHypr) afterSave.restart(); else files.note = "Saved"; }
+                }
+                Timer { id: afterSave; interval: 300; onTriggered: reloadCheck.running = true }
+                Process {
+                    id: reloadCheck
+                    command: ["sh", "-c", "hyprctl reload >/dev/null; sleep 0.5; hyprctl configerrors"]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            const t = text.trim();
+                            files.bad = t !== "" && !/^no errors/i.test(t);
+                            files.note = files.bad ? "Hyprland found a problem: " + t : "Saved and reloaded";
+                            Hypr.refresh();
+                        }
+                    }
+                }
+                Process {
+                    id: undo
+                    command: ["sh", "-c", 'cp -p "$1.bak-bead-edit" "$1" && hyprctl reload >/dev/null', "sh", win.editPath]
+                    onExited: { files.bad = false; files.note = "Put back as it was"; editFile.reload(); }
+                }
+                Panel {
+                    visible: shown && win.editPath !== ""
+                    Column {
+                        width: parent.width
+                        spacing: 10
+                        Row {
+                            width: parent.width
+                            spacing: 8
+                            Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - saveRow.width - 8; elide: Text.ElideMiddle; font.family: Theme.font; font.pixelSize: Theme.body; font.weight: Font.Medium; color: Theme.text
+                                text: files.short(win.editPath) + (editor.dirty ? "  ·  edited" : "") }
+                            Row {
+                                id: saveRow
+                                spacing: 8
+                                Action { visible: files.bad; text: "Undo"; glyph: "undo"; onHit: undo.running = true }
+                                Action { text: "Revert"; glyph: "restart_alt"; onHit: { editFile.reload(); files.note = ""; } }
+                                Action {
+                                    id: fileSave
+                                    accent: true; text: files.isHypr ? "Save & reload" : "Save"; glyph: "save"
+                                    onHit: {
+                                        if (files.isJson) { try { JSON.parse(editor.text); } catch (e) { files.note = "Not valid JSON: " + e.message; return; } }
+                                        backup.running = true;
+                                    }
+                                }
+                                Btn { glyph: "close"; onHit: win.editPath = "" }
+                            }
+                        }
+                        Label { visible: files.note !== ""; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: Theme.small; color: files.bad ? Theme.tone("error") : Theme.subtext; text: files.note }
+                        Rectangle {
+                            width: parent.width
+                            height: 440
+                            radius: 12
+                            color: Qt.alpha(Theme.text, 0.05)
+                            Flickable {
+                                id: edFlick
+                                anchors.fill: parent; anchors.margins: 10
+                                clip: true
+                                contentWidth: editor.contentWidth
+                                contentHeight: editor.contentHeight
+                                boundsBehavior: Flickable.StopAtBounds
+                                function ensureVisible(r: rect): void {
+                                    if (contentY >= r.y) contentY = r.y;
+                                    else if (contentY + height <= r.y + r.height) contentY = r.y + r.height - height;
+                                }
+                                TextEdit {
+                                    TextMenu {}
+                                    id: editor
+                                    property bool dirty: false
+                                    width: Math.max(edFlick.width, contentWidth)
+                                    font.family: "JetBrains Mono"; font.pixelSize: Theme.small
+                                    color: Theme.text
+                                    selectByMouse: true
+                                    selectionColor: Qt.alpha(Theme.tone("action"), 0.4)
+                                    tabStopDistance: 4 * fontMetrics.averageCharacterWidth
+                                    onTextChanged: dirty = true
+                                    onCursorRectangleChanged: edFlick.ensureVisible(cursorRectangle)
+                                    Keys.onPressed: e => { if (e.key === Qt.Key_S && (e.modifiers & Qt.ControlModifier)) { fileSave.hit(); e.accepted = true; } }
+                                    FontMetrics { id: fontMetrics; font: editor.font }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Startup ──
+            Page {
+                pid: "startup"
+                Group {
+                    title: "Login"
+                    Setting {
+                        label: "Lock at login"
+                        hint: Settings.lockAtLogin === "auto" ? "When the computer logs in by itself" : Settings.lockAtLogin === "on" ? "Every time you log in" : "Never"
+                        words: "autologin startup boot reboot password"
+                        Choice { options: [{ v: "auto", t: "Auto" }, { v: "on", t: "Always" }, { v: "off", t: "Never" }]; value: Settings.lockAtLogin; onChose: v => Settings.lockAtLogin = v }
+                    }
+                    Setting {
+                        label: "Chime at login"; hint: "A soft chord as the desktop first appears (not when bead restarts)"; words: "boot sound startup"
+                        Toggle { checked: Look.v.bootSound; onToggled: Look.set("bootSound", !Look.v.bootSound) }
+                    }
+                    Setting {
+                        label: "bead's size"; hint: Math.round(Settings.scale * 100) + "% · read when bead starts"; words: "scale boot size"; last: true
+                        Action { text: "Change"; glyph: "aspect_ratio"; onHit: win.go("appearance") }
+                    }
+                }
+                HyprBoot {}
+                Group {
+                    title: "Started with the desktop"
+                    Setting {
+                        label: "Autostart"; hint: "Keyring, clipboard history, night light, bead and the rest: hyprland/execs.lua"; words: "autostart exec startup apps boot"
+                        Action { text: "Edit"; glyph: "edit"; onHit: { win.editPath = (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/hyprland/execs.lua"; win.go("files"); } }
+                    }
+                    Setting {
+                        label: "Environment"; hint: "Variables every app gets: hyprland/env.lua"; words: "env environment variables boot"
+                        Action { text: "Edit"; glyph: "edit"; onHit: { win.editPath = (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/hyprland/env.lua"; win.go("files"); } }
+                    }
+                    Setting {
+                        label: "Monitors"; hint: Displays.hooked ? "Saved from Displays, loaded at boot" : "Displays' changes don't load at boot yet"; words: "monitor display boot layout"; last: true
+                        Action { text: "Displays"; glyph: "monitor"; onHit: win.go("displays") }
+                    }
+                }
+                Group {
+                    title: "Discord status"
+                    Setting {
+                        label: "What's playing"; hint: "Your Discord status shows the music"; words: "discord presence music rich"
+                        Toggle { checked: Settings.discordMusic; onToggled: Settings.discordMusic = !Settings.discordMusic }
+                    }
+                    Setting {
+                        label: "The project you're in"; hint: "Your Discord status shows the folder you're working in"; words: "discord presence project code"; last: true
+                        Toggle { checked: Settings.discordProject; onToggled: Settings.discordProject = !Settings.discordProject }
+                    }
+                }
+            }
+
             // ── Wi-Fi ──
             Page {
                 pid: "wifi"
@@ -1406,12 +1719,6 @@ FloatingWindow {
                 Group {
                     title: "When idle"
                     Setting { label: "Lock the screen"; hint: "After this long without input"; words: "idle timeout"; Minutes { value: Settings.lockAfter; onChose: v => Settings.lockAfter = v } }
-                    Setting {
-                        label: "Lock at login"
-                        hint: Settings.lockAtLogin === "auto" ? "When the computer logs in by itself" : Settings.lockAtLogin === "on" ? "Every time you log in" : "Never"
-                        words: "autologin startup boot reboot password"
-                        Choice { options: [{ v: "auto", t: "Auto" }, { v: "on", t: "Always" }, { v: "off", t: "Never" }]; value: Settings.lockAtLogin; onChose: v => Settings.lockAtLogin = v }
-                    }
                     Setting { label: "Turn the screen off"; words: "idle blank dpms display"; Minutes { value: Settings.screenOffAfter; onChose: v => Settings.screenOffAfter = v } }
                     Setting { label: "Suspend"; words: "idle sleep"; Minutes { value: Settings.suspendAfter; onChose: v => Settings.suspendAfter = v } }
                     Setting {
