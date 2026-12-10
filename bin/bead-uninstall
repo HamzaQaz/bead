@@ -80,6 +80,7 @@ case $share in
 	for b in bead-resume bead-openurl bead-sysupdate bead-pkgcheck bead-appinfo bead-editors bead-discord bead-phone bead-ancs bead-btphone bead-dictate bead-models bead-look bead-tint bead-pearl bead-term bead-activity bead-doctor bead-update glint; do
 		gone "$prefix/bin/$b"
 	done
+	gone "$prefix/share/applications/bead-messages.desktop"
 	gone "$prefix/share/glint" "$share.prev" "$share.broken" "$share"
 	;;
 esac

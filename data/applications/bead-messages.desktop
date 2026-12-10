@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Messages
+GenericName=Texts and contacts
+Comment=Texts and contacts through your phone over Bluetooth
+Exec=bead messages
+Icon=internet-chat
+Terminal=false
+Categories=Network;InstantMessaging;
+Keywords=sms;text;imessage;iphone;phone;contacts;chat;
+StartupNotify=false
+NoDisplay=false
