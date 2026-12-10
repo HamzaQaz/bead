@@ -1483,6 +1483,12 @@ FloatingWindow {
                         return d.toDateString() === now.toDateString() ? Qt.formatTime(d, Look.v.clock24 ? "HH:mm" : "h:mm AP") : Qt.formatDate(d, "d MMM");
                     }
                     Setting {
+                        label: "Messages"
+                        hint: "Every conversation, and your contacts, in a window of their own" + (Messages.unread ? " · " + Messages.unread + " unread" : "")
+                        words: "messages imessage app conversations window"
+                        Word { text: "Open"; glyph: "chat"; accent: true; onHit: Messages.open = true }
+                    }
+                    Setting {
                         visible: PhoneData.messagesError !== "" || PhoneData.messages.length === 0
                         label: PhoneData.messagesError === "denied" ? "The phone keeps its texts private" : "No texts yet"
                         hint: PhoneData.messagesError === "denied" ? pcg.where + "turn on “Show Notifications”"

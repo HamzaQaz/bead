@@ -18,7 +18,7 @@ server, this computer the client. bead-ancs:
 stdout: one JSON object per line for services/PhoneNotifs.qml:
   {"state": "off|waiting|connected|ready|error", "device": "...", "detail": "..."}
   {"pairing": true|false, "passkey": "123456"}
-  {"posted": {"app": "...", "title": "..."}}
+  {"posted": {"app": "...", "id": "com.apple.MobileSMS", "title": "..."}}
 stdin: pair | stop
 
 Needs python-dbus and python-gobject (BlueZ's D-Bus API needs a main loop and
@@ -323,7 +323,7 @@ def main():
             return
         state["ids"][n["uid"]] = int(nid)
         state["uids"][int(nid)] = n["uid"]
-        say(posted={"app": app, "title": summary})
+        say(posted={"app": app, "id": app_id, "title": summary})
 
     def on_action(nid, key):
         uid = state["uids"].get(int(nid))

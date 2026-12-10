@@ -7,6 +7,7 @@ import qs.modules.bar
 import qs.modules.island
 import qs.modules.focus
 import qs.modules.lock
+import qs.modules.messages
 import qs.modules.mixer
 import qs.modules.store
 import qs.modules.notifications
@@ -31,6 +32,8 @@ ShellRoot {
     LazyLoader { active: SettingsApp.open; SettingsWindow {} }
     LazyLoader { active: AudioFx.open; MixerWindow {} }
     LazyLoader { active: Store.open; StoreWindow {} }
+    // Messages: texts and contacts through your phone (services/Messages.qml)
+    LazyLoader { active: Messages.open; MessagesWindow {} }
     readonly property string wallKind: Wallpaper.kind  // starts the Wallpaper singleton (restores the choice)
 
     // services that must run without anything showing them

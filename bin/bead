@@ -134,6 +134,13 @@ EOT
 	status|mute|deafen|leave) exec qs -p "$share" ipc call discord "${2:-status}" ;;
 	*) echo "bead discord [status|mute|deafen|leave|setup]" >&2; exit 1 ;;
 	esac ;;
+messages) # bead messages [NUMBER | contacts | new]: texts and contacts through your phone
+	case "${2:-}" in
+	contacts) exec qs -p "$share" ipc call messages contacts ;;
+	new) exec qs -p "$share" ipc call messages compose ;;
+	?*) exec qs -p "$share" ipc call messages to "$2" ;;
+	esac
+	exec qs -p "$share" ipc call messages toggle ;;
 settings) # bead settings [page] | search WORDS: the Settings window
 	if [ "${2:-}" = search ]; then shift 2; exec qs -p "$share" ipc call settings search "$*"; fi
 	exec qs -p "$share" ipc call settings open "${2:-}" ;;

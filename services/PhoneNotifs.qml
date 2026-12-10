@@ -22,6 +22,8 @@ Singleton {
     property int count: 0             // shown since bead started
     property string name: ""          // what this computer is called on the iPhone
 
+    // one arrived from the phone: its app (com.apple.MobileSMS for a text) and title
+    signal posted(app: string, title: string)
     function pair(): void { if (helper.running) helper.write("pair\n"); }
 
     Process {
@@ -34,7 +36,7 @@ Singleton {
                 let m; try { m = JSON.parse(line); } catch (e) { return; }
                 if (m.state !== undefined) { root.state = m.state; root.device = m.device ?? root.device; root.detail = m.detail ?? ""; }
                 if (m.pairing !== undefined) { root.pairing = m.pairing; root.passkey = m.passkey ?? ""; }
-                if (m.posted) root.count++;
+                if (m.posted) { root.count++; root.posted(m.posted.id ?? "", m.posted.title ?? ""); }
                 if (m.name) root.name = m.name;
             }
         }

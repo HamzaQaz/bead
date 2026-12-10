@@ -113,11 +113,11 @@ Item {
             else if (a.act === "copy_path") Quickshell.execDetached(["wl-copy", r.f.path]);
         } else if (r.kind === "contact") contactDo(a.act, r.c, a.n ?? 0);
     }
-    // a contact: call (through the phone), text (Settings → Phone, ready to write), copy
+    // a contact: call (through the phone), text (in Messages), copy
     function contactDo(act: string, c: var, i: int): void {
         const n = c.numbers[i] ?? c.numbers[0];
         if (act === "call") { if (!Calls.dial(n)) root.say("call", "Connect your phone over Bluetooth to call", "info"); }
-        else if (act === "text") { PhoneData.composeTo = n; PhoneData.composeName = c.name; SettingsApp.show("phone"); }
+        else if (act === "text") Messages.show(n, c.name);
         else if (act === "copy_number") Quickshell.execDetached(["wl-copy", n]);
     }
     readonly property var modes: ({
@@ -339,6 +339,7 @@ Item {
         { id: "clear", title: "Clear notifications", sub: Notifs.entries.length + " in history", glyph: "clear_all" },
         { id: "island", title: "Hide / show the island", sub: "Same as Super+I", glyph: "visibility" },
         { id: "settings", title: "Settings", sub: "Wi-Fi, sound, displays, colours, idle, keys…", glyph: "settings" },
+        { id: "messages", title: "Messages", sub: Messages.unread ? Messages.unread + " unread · texts through your phone" : "Texts and contacts, through your phone", glyph: "chat" },
         { id: "walls", title: "Wallpapers", sub: "Pick one on the dashboard; the colours follow", glyph: "wallpaper" },
         { id: "wallshuffle", title: "Shuffle wallpaper", sub: "Another one at random", glyph: "shuffle" },
         { id: "awake", title: Idle.keepAwake ? "Stop keeping awake" : "Keep awake", sub: "Don't lock, blank or sleep when idle", glyph: "coffee" },
@@ -390,6 +391,7 @@ Item {
         case "awake": Idle.keepAwake = !Idle.keepAwake; break;
         case "walls": Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "dashboard", "tab", "5"]); break;
         case "settings": SettingsApp.show(""); break;
+        case "messages": Messages.open = true; break;
         case "store": Store.show(a.q ?? ""); break;
         case "wallshuffle": Wallpaper.random("all"); break;
         case "timer": Countdown.startTimer(a.ms, a.name ?? ""); break;
