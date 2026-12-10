@@ -197,7 +197,8 @@ def main():
             last_devices = d
 
     def watch():
-        return subprocess.Popen(["gdbus", "monitor", "--session", "--dest", BUS],
+        # it ends with this helper (bead stopping it would otherwise leave it running)
+        return subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "gdbus", "monitor", "--session", "--dest", BUS],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
     mon = watch()
     mon_at = time.time()

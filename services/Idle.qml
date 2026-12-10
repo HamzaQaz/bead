@@ -74,7 +74,8 @@ Singleton {
     }
     Process {
         running: true
-        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"]
+        // setpriv: it ends with bead, even if bead dies without stopping it
+        command: ["setpriv", "--pdeathsig", "TERM", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"]
         stdout: SplitParser {
             onRead: line => {
                 if (line.includes(".Manager.PrepareForSleep (true")) {
