@@ -13,6 +13,7 @@ import "../../config/sizecheck.js" as SizeCheck
 import "hover.js" as Hover
 import "toastq.js" as ToastQ
 import "../../services/demo.js" as DemoData
+import "../../services/messages.js" as MJ
 import qs.components
 import qs.config
 import qs.modules.dashboard
@@ -1111,11 +1112,21 @@ Scope {
         function onRingChanged() { if (!Discord.ring && !Calls.ringing && root.activity === "call") root.activity = ""; }
         function onMuteToggled(mute: bool) { root.toast(mute ? "mic_off" : "mic", mute ? "Discord muted" : "Discord unmuted", mute ? "error" : "action", 1300); }
     }
-    // a phone call over Bluetooth ringing: the same card (it fills itself in), Answer / Decline through PipeWire
+    // a phone call over Bluetooth, like Discord's: ringing (or calling out) pops
+    // the call card (it fills itself in); picked up, a toast and the live chip;
+    // over, a toast with how long it was
     Connections {
         target: Calls
         function onRang(call: var) { root.flash("call", "", 45000); }
-        function onRingingChanged() { if (!Calls.ringing && !Discord.ring && root.activity === "call") root.activity = ""; }
+        function onDialing(call: var) { root.flash("call", "", 60000); }
+        function onConnected(call: var) {
+            if (root.activity === "call" && !Discord.ring) root.activity = "";
+            root.toast("call", "On a call with " + Calls.who(call), "success", 1800);
+        }
+        function onEnded(call: var, lasted: string) {
+            if (root.activity === "call" && !Discord.ring) root.activity = "";
+            root.toast("call_end", lasted ? "Call ended · " + lasted : (call.state === "incoming" || call.state === "waiting") ? "Missed call · " + Calls.who(call) : "Call ended", "loading", 2200);
+        }
     }
     Connections {
         target: Hyprland
@@ -1323,8 +1334,12 @@ Scope {
                 if (root.fullscreen && !open) return;
                 leaveTimer.stop();
                 hovered = true;
-                if (Look.v.islandHover && Hover.opens({ expanded: expanded, popup: showsActivity, fullscreen: false, sinceClosed: Date.now() - closedAt })) openTimer.restart();
+                if (Look.v.islandHover && Hover.opens({ expanded: expanded, popup: showsActivity, live: win.overLive, fullscreen: false, sinceClosed: Date.now() - closedAt })) openTimer.restart();
             }
+            // the pointer on a call's chip (its hang-up, deafen, faces) came to press
+            // something there: the dashboard waits until it moves off the chip
+            readonly property bool overLive: phoneChipHover.hovered || discordLiveHover.hovered
+            onOverLiveChanged: { if (overLive) openTimer.stop(); else if (pointerIn) enterHover(); }
             // a popup arriving under the pointer: it isn't swapped for the media card
             onShowsActivityChanged: if (showsActivity) openTimer.stop()
             function leaveHover(): void {
@@ -1633,7 +1648,24 @@ Scope {
                         visible: Look.v.islandLive && !!Calls.current
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
-                        Icon { anchors.verticalCenter: parent.verticalCenter; name: Calls.current?.state === "held" ? "phone_paused" : "call"; size: 16; fill: 1; color: Theme.tone("success") }
+                        HoverHandler { id: phoneChipHover }
+                        // who: their initials in a green ring (a pause glyph while held), like a Discord face
+                        Rectangle {
+                            readonly property string letters: MJ.initials(Calls.who(Calls.current))
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 22; height: 22; radius: 11
+                            color: Qt.alpha(Theme.tone("success"), 0.2)
+                            border.width: 1.5
+                            border.color: Calls.current?.state === "active" ? Theme.tone("success") : Qt.alpha(Theme.tone("success"), 0.4)
+                            Icon { visible: parent.letters === "" || Calls.current?.state === "held"; anchors.centerIn: parent; name: Calls.current?.state === "held" ? "phone_paused" : "call"; size: 13; fill: 1; color: Theme.tone("success") }
+                            Text {
+                                visible: parent.letters !== "" && Calls.current?.state !== "held"
+                                anchors.centerIn: parent
+                                text: parent.letters
+                                font.family: Theme.font; font.pixelSize: 9; font.weight: Font.DemiBold
+                                color: Theme.tone("success")
+                            }
+                        }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, 160)
@@ -1662,6 +1694,7 @@ Scope {
                         visible: Look.v.islandLive && (Discord.inCall || Discord.dmCount > 0)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
+                        HoverHandler { id: discordLiveHover; enabled: Discord.inCall }
                         Repeater { // deafen
                             model: Discord.inCall ? [
                                 { on: Discord.deaf, g: Discord.deaf ? "headset_off" : "headphones", act: () => Discord.toggleDeaf() }
@@ -2308,7 +2341,11 @@ Scope {
                     // kept while the card fades out (Discord.ring is null by then)
                     property var call: null
                     Connections { target: Discord; function onRingChanged() { if (Discord.ring) callCard.call = Object.assign({ kind: "discord" }, Discord.ring); } }
-                    Connections { target: Calls; function onRang(call: var) { callCard.call = { kind: "phone", name: Calls.who(call), avatar: "", sub: "Call on " + Calls.phoneName(call.address) }; } }
+                    Connections {
+                        target: Calls
+                        function onRang(call: var) { callCard.call = { kind: "phone", name: Calls.who(call), avatar: "", sub: "Call on " + Calls.phoneName(call.address) }; }
+                        function onDialing(call: var) { callCard.call = { kind: "phone", outgoing: true, name: Calls.who(call), avatar: "" }; }
+                    }
                     Connections { target: Demo; function onPopWanted(kind) { if (kind === "call") callCard.call = Demo.worst ? DemoData.worstRing : DemoData.ring; } }
                     // springs in: a little late, so the island has room first
                     property real pop: visible ? 1 : 0
@@ -2359,7 +2396,15 @@ Scope {
                             anchors.fill: parent; radius: width / 2
                             visible: callImg.status !== Image.Ready
                             color: Qt.alpha(Theme.tone("success"), 0.2)
-                            Icon { anchors.centerIn: parent; name: "person"; size: 30; fill: 1; color: Theme.tone("success") }
+                            readonly property string letters: callCard.call?.kind === "phone" ? MJ.initials(callCard.call?.name ?? "") : ""
+                            Icon { visible: parent.letters === ""; anchors.centerIn: parent; name: "person"; size: 30; fill: 1; color: Theme.tone("success") }
+                            Text {
+                                visible: parent.letters !== ""
+                                anchors.centerIn: parent
+                                text: parent.letters
+                                font.family: Theme.font; font.pixelSize: 22; font.weight: Font.DemiBold; font.letterSpacing: Theme.track(22)
+                                color: Theme.tone("success")
+                            }
                         }
                         // a little phone badge, wiggling like a ringer
                         Rectangle {
@@ -2403,7 +2448,8 @@ Scope {
                             font.pixelSize: Theme.small
                             font.letterSpacing: Theme.track(Theme.small)
                             color: Theme.subtext
-                            text: callCard.call?.sub ?? "Discord call"
+                            // calling out: Calling… then Ringing… as the phone says
+                            text: callCard.call?.outgoing ? (Calls.elapsed || "Calling…") : callCard.call?.sub ?? "Discord call"
                         }
                     }
                     Row {
@@ -2426,7 +2472,7 @@ Scope {
                             MouseArea { id: cbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cb.hit() }
                         }
                         CallBtn { glyph: "call_end"; tone: Theme.tone("error"); onHit: { if (callCard.call?.kind === "phone") Calls.hangup(); else Discord.dismiss(); root.activity = ""; } }
-                        CallBtn { glyph: "call"; tone: Theme.tone("success"); onHit: { if (callCard.call?.kind === "phone") Calls.answer(); else Discord.answer(); root.activity = ""; } }
+                        CallBtn { visible: !callCard.call?.outgoing; glyph: "call"; tone: Theme.tone("success"); onHit: { if (callCard.call?.kind === "phone") Calls.answer(); else Discord.answer(); root.activity = ""; } }
                     }
                 }
 

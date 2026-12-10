@@ -25,7 +25,9 @@ Singleton {
     property real now: Date.now()
     readonly property string elapsed: current?.state === "active" && since ? C.duration(now - since) : C.stateText(current)
     signal rang(var call)
-    signal ended(var call)
+    signal ended(var call, string lasted)   // lasted: "3:21", or "" if it never connected
+    signal dialing(var call)                // you called out (from here or the phone)
+    signal connected(var call)              // picked up: it's on
 
     // who: the contact's name (services/PhoneData.qml), else what the phone said
     function who(call: var): string { return !call ? "" : (call.name ? "" : PhoneData.nameFor(call.number)) || C.who(call); }
@@ -42,6 +44,7 @@ Singleton {
         if (c) callMethod(c.path, "Hangup");
     }
     function callMethod(path: string, method: string): void {
+        if (path === "preview") return previewDo(method);
         Quickshell.execDetached(["busctl", "--user", "call", "org.pipewire.Telephony", path, C.CALL, method]);
     }
 
@@ -54,7 +57,8 @@ Singleton {
     Process {
         id: watcher
         running: true
-        command: ["gdbus", "monitor", "--session", "--dest", "org.pipewire.Telephony"]
+        // setpriv: it ends with bead, even if bead dies without stopping it
+        command: ["setpriv", "--pdeathsig", "TERM", "gdbus", "monitor", "--session", "--dest", "org.pipewire.Telephony"]
         stdout: SplitParser { onRead: readSoon.restart() }
         onExited: rewatch.restart()   // WirePlumber restarted, or not up yet
     }
@@ -67,15 +71,40 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = C.parse(text);
-                const wasRinging = root.ringing, wasCurrent = root.current;
                 root.gateways = r.gateways;
-                root.calls = r.calls;
-                if (root.ringing && root.ringing.path !== wasRinging?.path) root.rang(root.ringing);
-                if (root.current?.state === "active" && (wasCurrent?.path !== root.current.path || wasCurrent?.state !== "active")) root.since = Date.now();
-                if (!root.current && !root.ringing && (wasCurrent || wasRinging)) { root.since = 0; root.ended(wasCurrent ?? wasRinging); }
+                root.apply(r.calls.concat(root.calls.filter(c => c.path === "preview")));
             }
         }
     }
+    // new calls: what changed, as signals (the island follows them)
+    function apply(list: var): void {
+        const wasRinging = ringing, wasCurrent = current;
+        calls = list;
+        if (ringing && ringing.path !== wasRinging?.path) rang(ringing);
+        const c = current;
+        if (c && /^(dialing|alerting)$/.test(c.state) && c.path !== wasCurrent?.path) dialing(c);
+        if (c?.state === "active" && (wasCurrent?.path !== c.path || wasCurrent?.state !== "active")) { since = Date.now(); connected(c); }
+        if (!current && !ringing && (wasCurrent || wasRinging)) {
+            const lasted = since ? C.duration(Date.now() - since) : "";
+            since = 0;
+            ended(wasCurrent ?? wasRinging, lasted);
+        }
+    }
+
+    // ── a pretend call, to see how it shows (bead calls previewRing / previewCall) ──
+    function previewCall(state: string): void {
+        apply(calls.filter(c => c.path !== "preview").concat([{ path: "preview", gateway: "", address: gateways[0]?.address ?? "",
+            state: state, number: "+1 555 0100", name: "Preview Caller" }]));
+        if (state === "dialing") previewStep.restart();
+    }
+    function previewDo(method: string): void {
+        if (method === "Answer") { apply(calls.map(c => c.path === "preview" ? Object.assign({}, c, { state: "active" }) : c)); previewEnd.restart(); }
+        else apply(calls.filter(c => c.path !== "preview"));
+    }
+    // a pretend outgoing call: rings out, is picked up, and ends by itself
+    Timer { id: previewStep; interval: 2500; onTriggered: if (root.current?.path === "preview") root.previewDo("Answer") }
+    Timer { id: previewEnd; interval: 8000; onTriggered: if (root.calls.some(c => c.path === "preview")) root.previewDo("Hangup") }
+
     // the call's clock
     Timer { running: !!root.current; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: root.now = Date.now() }
 
@@ -116,6 +145,9 @@ Singleton {
         function status(): string { return JSON.stringify({ gateways: root.gateways, calls: root.calls, elapsed: root.elapsed }); }
         function answer(): void { root.answer(); }
         function hangup(): void { root.hangup(); }
+        // pretend calls: one coming in (answer or decline it on the island), one going out
+        function previewRing(): void { root.previewCall("incoming"); }
+        function previewCall(): void { root.previewCall("dialing"); }
         function speaker(address: string, on: string): string { root.setSpeaker(address, on !== "off"); return "switching"; }
         function result(): string { return root.speakerResult; }
     }

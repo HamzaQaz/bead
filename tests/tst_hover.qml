@@ -18,4 +18,8 @@ TestCase {
     function test_an_island_already_open_is_not_opened_again() { verify(!Hover.opens(when({ expanded: true }))); }
     function test_just_after_closing_it_does_not_spring_back() { verify(!Hover.opens(when({ sinceClosed: 300 }))); }
     function test_under_fullscreen_hovering_does_nothing() { verify(!Hover.opens(when({ fullscreen: true }))); }
+
+    function test_a_call_chip_stays_to_be_pressed() {
+        verify(!Hover.opens({ expanded: false, popup: false, live: true, fullscreen: false, sinceClosed: 5000 }));
+    }
 }
