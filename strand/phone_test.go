@@ -19,7 +19,8 @@ func TestUfwOpenNeedsBothProtocolsAccepted(t *testing.T) {
 func TestPhoneLinkIsAPartWithKdeConnect(t *testing.T) {
 	for _, p := range allParts() {
 		if p.id == "phone" {
-			if len(p.pkgs) != 1 || p.pkgs[0] != "kdeconnect" {
+			// KDE Connect, and Python's D-Bus bindings for bead-ancs (iPhone notifications)
+			if len(p.pkgs) != 3 || p.pkgs[0] != "kdeconnect" || p.pkgs[1] != "python-dbus" || p.pkgs[2] != "python-gobject" {
 				t.Errorf("phone part installs %v", p.pkgs)
 			}
 			return

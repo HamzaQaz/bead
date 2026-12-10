@@ -49,6 +49,10 @@ Singleton {
     property alias nightLight: a.nightLight         // "off" | "on" | "sunset": a warmer screen (services/NightLight.qml)
     property alias nightTemp: a.nightTemp           // its colour temperature, K (2500 to 6000)
     property alias gameMode: a.gameMode             // performance, no blur or animations while a game is fullscreen
+    property alias iphoneNotifs: a.iphoneNotifs     // an iPhone's notifications over Bluetooth (services/PhoneNotifs.qml)
+    property alias btPhone: a.btPhone               // the phone for the Bluetooth features ("" = the first paired one; services/PhoneBt.qml)
+    property alias proximityLock: a.proximityLock   // lock when that phone goes out of range
+    property alias proximityGrace: a.proximityGrace // seconds it may be gone first
 
     // the island's monitor: chosen, or the one at 0,0 (the screen the others are
     // placed around), else Hyprland's first. Not id 0 alone: ids follow whichever
@@ -103,6 +107,10 @@ Singleton {
             property string nightLight: "off"
             property real nightTemp: 4500
             property bool clipHints: true
+            property bool iphoneNotifs: false
+            property string btPhone: ""
+            property bool proximityLock: false
+            property int proximityGrace: 30
         }
     }
     // first run: write the defaults once the folder exists

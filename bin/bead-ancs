@@ -1,0 +1,483 @@
+#!/usr/bin/env python3
+"""bead-ancs: an iPhone's notifications on this computer, over Bluetooth LE.
+
+iPhones share their notifications with paired accessories (watches, car kits)
+through Apple's Notification Center Service (ANCS): the phone is the GATT
+server, this computer the client. bead-ancs:
+  - advertises over LE as an accessory asking for ANCS, so a paired iPhone in
+    range connects by itself;
+  - subscribes to the phone's Notification Source and Data Source, asks for each
+    new notification's app, title and message, and posts it to the desktop's
+    notification server (bead), with the phone's own actions (Accept, Decline,
+    Clear) as buttons. Pressing one does it on the phone; a notification the
+    phone removes goes from the desktop too.
+  - `pair` on stdin opens a 60 s window in which an iPhone may pair: this
+    computer shows up under the phone's Settings -> Bluetooth, and the code
+    the phone shows is printed for bead to show beside it.
+
+stdout: one JSON object per line for services/PhoneNotifs.qml:
+  {"state": "off|waiting|connected|ready|error", "device": "...", "detail": "..."}
+  {"pairing": true|false, "passkey": "123456"}
+  {"posted": {"app": "...", "title": "..."}}
+stdin: pair | stop
+
+Needs python-dbus and python-gobject (BlueZ's D-Bus API needs a main loop and
+exported objects: the advertisement and, while pairing, an agent).
+"""
+import json
+import os
+import struct
+import sys
+
+ANCS = "7905f431-b5ce-4e99-a40f-4b1e122d00d0"
+NOTIFICATION_SOURCE = "9fbf120d-6301-42d9-8c58-25e699a21dbd"
+CONTROL_POINT = "69d1d8f3-45e1-49a8-9821-9bbdfdaad9d9"
+DATA_SOURCE = "22eac6e9-24d6-4bb5-be44-b36ace7c7bfb"
+
+# Notification Source events and flags
+ADDED, MODIFIED, REMOVED = 0, 1, 2
+F_SILENT, F_IMPORTANT, F_PRE_EXISTING, F_POSITIVE, F_NEGATIVE = 1, 2, 4, 8, 16
+CATEGORIES = ["other", "incoming-call", "missed-call", "voicemail", "social", "schedule", "email",
+              "news", "fitness", "finance", "location", "entertainment"]
+CAT_INCOMING_CALL = 1
+
+# Control Point commands and attributes
+CMD_NOTIF_ATTRS, CMD_APP_ATTRS, CMD_ACTION = 0, 1, 2
+A_APP, A_TITLE, A_SUBTITLE, A_MESSAGE, A_POSITIVE, A_NEGATIVE = 0, 1, 2, 3, 6, 7
+ASKED = [(A_APP, None), (A_TITLE, 64), (A_SUBTITLE, 64), (A_MESSAGE, 400), (A_POSITIVE, None), (A_NEGATIVE, None)]
+APP_DISPLAY_NAME = 0
+ACTION_POSITIVE, ACTION_NEGATIVE = 0, 1
+
+
+# ── the protocol (pure: tests/ancs_test.py) ──
+
+def parse_source(data):
+    """A Notification Source event (8 bytes) -> dict, or None."""
+    if len(data) < 8:
+        return None
+    event, flags, cat, count, uid = struct.unpack("<BBBBI", bytes(data[:8]))
+    return {"event": event, "flags": flags, "category": CATEGORIES[cat] if cat < len(CATEGORIES) else "other",
+            "cat": cat, "uid": uid}
+
+
+def ask_notification(uid):
+    """Control Point: Get Notification Attributes for `uid`."""
+    out = bytearray(struct.pack("<BI", CMD_NOTIF_ATTRS, uid))
+    for attr, size in ASKED:
+        out.append(attr)
+        if size is not None:
+            out += struct.pack("<H", size)
+    return bytes(out)
+
+
+def ask_app(app_id):
+    """Control Point: Get App Attributes (its display name)."""
+    return bytes([CMD_APP_ATTRS]) + app_id.encode() + b"\0" + bytes([APP_DISPLAY_NAME])
+
+
+def perform(uid, positive):
+    return struct.pack("<BIB", CMD_ACTION, uid, ACTION_POSITIVE if positive else ACTION_NEGATIVE)
+
+
+def _attrs(buf, at, count):
+    """`count` (id, length, value) tuples from buf[at:] -> (dict, end) or None if incomplete."""
+    out = {}
+    for _ in range(count):
+        if len(buf) < at + 3:
+            return None
+        attr, size = buf[at], struct.unpack("<H", bytes(buf[at + 1:at + 3]))[0]
+        if len(buf) < at + 3 + size:
+            return None
+        out[attr] = bytes(buf[at + 3:at + 3 + size]).decode("utf-8", "replace")
+        at += 3 + size
+    return out, at
+
+
+def parse_response(buf):
+    """A whole Data Source response from the bytes so far (they arrive in pieces).
+    -> (response, bytes used) or (None, 0) while it's still incomplete."""
+    if not buf:
+        return None, 0
+    if buf[0] == CMD_NOTIF_ATTRS:
+        if len(buf) < 5:
+            return None, 0
+        uid = struct.unpack("<I", bytes(buf[1:5]))[0]
+        got = _attrs(buf, 5, len(ASKED))
+        if not got:
+            return None, 0
+        return {"kind": "notification", "uid": uid, "attrs": got[0]}, got[1]
+    if buf[0] == CMD_APP_ATTRS:
+        end = bytes(buf).find(b"\0", 1)
+        if end < 0:
+            return None, 0
+        got = _attrs(buf, end + 1, 1)
+        if not got:
+            return None, 0
+        return {"kind": "app", "app": bytes(buf[1:end]).decode("utf-8", "replace"), "attrs": got[0]}, got[1]
+    return {"kind": "unknown"}, len(buf)   # out of step: drop what we have
+
+
+def shown(n, attrs, app_name):
+    """What the desktop shows: (app, summary, body, actions)."""
+    title = attrs.get(A_TITLE, "").strip()
+    sub = attrs.get(A_SUBTITLE, "").strip()
+    msg = attrs.get(A_MESSAGE, "").strip()
+    app = app_name or attrs.get(A_APP, "") or "iPhone"
+    summary = title or app
+    # the desktop reads the body as markup: the phone's text stays text
+    body = "\n".join(x for x in (sub, msg) if x).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    actions = []
+    if n["flags"] & F_POSITIVE:
+        actions += ["positive", attrs.get(A_POSITIVE) or "Accept"]
+    if n["flags"] & F_NEGATIVE:
+        actions += ["negative", attrs.get(A_NEGATIVE) or "Clear"]
+    return app, summary, body, actions
+
+
+def wanted(n, phone_calls_handled):
+    """Whether to show a Notification Source event at all."""
+    if n["event"] != ADDED:
+        return n["event"] == MODIFIED
+    if n["flags"] & F_PRE_EXISTING:
+        return False    # the phone replays everything on connect: only new ones
+    if n["cat"] == CAT_INCOMING_CALL and phone_calls_handled:
+        return False    # the island's own call card has it (services/Calls.qml)
+    return True
+
+
+# ── the daemon ──
+
+def say(**kw):
+    sys.stdout.write(json.dumps(kw) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    try:
+        import dbus
+        import dbus.mainloop.glib
+        import dbus.service
+        from gi.repository import GLib
+    except ImportError as e:
+        say(state="error", detail="Needs python-dbus and python-gobject (%s)" % e.name)
+        return 1
+
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    system = dbus.SystemBus()
+    session = dbus.SessionBus()
+    loop = GLib.MainLoop()
+    BLUEZ = "org.bluez"
+    OM = "org.freedesktop.DBus.ObjectManager"
+    PROPS = "org.freedesktop.DBus.Properties"
+    cache_path = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "bead", "ancs-apps.json")
+    try:
+        with open(cache_path) as f:
+            app_names = json.load(f)
+    except (OSError, ValueError):
+        app_names = {}
+
+    def adapter_path():
+        for path, ifs in system.get_object("org.bluez", "/").GetManagedObjects(dbus_interface=OM).items():
+            if "org.bluez.LEAdvertisingManager1" in ifs:
+                return path
+        return None
+
+    # the advertisement: an accessory asking for ANCS (a paired iPhone then connects)
+    class Advert(dbus.service.Object):
+        PATH = "/dev/bead/ancs/advert"
+
+        def __init__(self):
+            super().__init__(system, self.PATH)
+            self.discoverable = False
+
+        def props(self):
+            p = {"Type": "peripheral", "SolicitUUIDs": dbus.Array([ANCS], signature="s"),
+                 "LocalName": dbus.String(os.uname().nodename), "Includes": dbus.Array(["tx-power"], signature="s")}
+            if self.discoverable:
+                p["Discoverable"] = dbus.Boolean(True)
+            return p
+
+        @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
+        def GetAll(self, iface):
+            return self.props()
+
+        @dbus.service.method("org.bluez.LEAdvertisement1")
+        def Release(self):
+            pass
+
+    # while pairing: an agent that accepts the iPhone, and says the code it shows
+    class Agent(dbus.service.Object):
+        PATH = "/dev/bead/ancs/agent"
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="ou")
+        def RequestConfirmation(self, device, passkey):
+            say(pairing=True, passkey="%06d" % passkey)
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="o")
+        def RequestAuthorization(self, device):
+            pass
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="os")
+        def AuthorizeService(self, device, uuid):
+            pass
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="ouq")
+        def DisplayPasskey(self, device, passkey, entered):
+            say(pairing=True, passkey="%06d" % passkey)
+
+        @dbus.service.method("org.bluez.Agent1")
+        def Cancel(self):
+            pass
+
+        @dbus.service.method("org.bluez.Agent1")
+        def Release(self):
+            pass
+
+    advert = Advert()
+    agent = Agent(system, Agent.PATH)
+    adapter = adapter_path()
+    if not adapter:
+        say(state="error", detail="No Bluetooth adapter that can advertise")
+        return 1
+    adv_mgr = dbus.Interface(system.get_object(BLUEZ, adapter), "org.bluez.LEAdvertisingManager1")
+    agent_mgr = dbus.Interface(system.get_object(BLUEZ, "/org/bluez"), "org.bluez.AgentManager1")
+    adapter_props = dbus.Interface(system.get_object(BLUEZ, adapter), PROPS)
+    state = {"advertising": False, "pairing": False, "device": None, "chars": {}, "buf": bytearray(),
+             "queue": [], "waiting": None, "pending": {}, "ids": {}, "uids": {}}
+
+    def advertise(on):
+        if on == state["advertising"]:
+            return
+        try:
+            if on:
+                adv_mgr.RegisterAdvertisement(Advert.PATH, {}, reply_handler=lambda: None,
+                                              error_handler=lambda e: say(state="error", detail="Couldn't advertise: %s" % e.get_dbus_message()))
+            else:
+                adv_mgr.UnregisterAdvertisement(Advert.PATH)
+            state["advertising"] = on
+        except dbus.DBusException as e:
+            say(state="error", detail=str(e.get_dbus_message()))
+
+    def end_pairing():
+        if not state["pairing"]:
+            return False
+        state["pairing"] = False
+        advert.discoverable = False
+        try:
+            agent_mgr.UnregisterAgent(Agent.PATH)
+        except dbus.DBusException:
+            pass
+        try:
+            adapter_props.Set("org.bluez.Adapter1", "Pairable", dbus.Boolean(False))
+        except dbus.DBusException:
+            pass
+        advertise(False)
+        if not state["device"]:
+            advertise(True)
+        say(pairing=False)
+        return False
+
+    def start_pairing():
+        if state["pairing"]:
+            return
+        state["pairing"] = True
+        try:
+            agent_mgr.RegisterAgent(Agent.PATH, "DisplayYesNo")
+            agent_mgr.RequestDefaultAgent(Agent.PATH)
+        except dbus.DBusException:
+            pass
+        try:
+            adapter_props.Set("org.bluez.Adapter1", "Pairable", dbus.Boolean(True))
+        except dbus.DBusException:
+            pass
+        advert.discoverable = True
+        advertise(False)
+        advertise(True)
+        say(pairing=True, passkey="")
+        GLib.timeout_add_seconds(60, end_pairing)
+
+    # ── notifications on the desktop ──
+    notify = dbus.Interface(session.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
+                            "org.freedesktop.Notifications")
+
+    def calls_handled():
+        try:
+            o = session.get_object("org.pipewire.Telephony", "/org/pipewire/Telephony")
+            objs = o.GetManagedObjects(dbus_interface=OM)
+            return any("org.pipewire.Telephony.AudioGateway1" in ifs for ifs in objs.values())
+        except dbus.DBusException:
+            return False
+
+    def post(n, attrs):
+        app_id = attrs.get(A_APP, "")
+        app, summary, body, actions = shown(n, attrs, app_names.get(app_id))
+        hints = {"x-bead-source": dbus.String("iphone"), "category": dbus.String("phone." + n["category"]),
+                 "urgency": dbus.Byte(2 if n["flags"] & F_IMPORTANT else 1)}
+        if n["flags"] & F_SILENT:
+            hints["suppress-sound"] = dbus.Boolean(True)
+        old = state["ids"].get(n["uid"], 0)
+        try:
+            nid = notify.Notify(app, dbus.UInt32(old), "phone", summary, body, dbus.Array(actions, signature="s"), dbus.Dictionary(hints, signature="sv"), -1)
+        except dbus.DBusException as e:
+            say(state="error", detail="Couldn't show it: %s" % e.get_dbus_message())
+            return
+        state["ids"][n["uid"]] = int(nid)
+        state["uids"][int(nid)] = n["uid"]
+        say(posted={"app": app, "title": summary})
+
+    def on_action(nid, key):
+        uid = state["uids"].get(int(nid))
+        if uid is not None and key in ("positive", "negative"):
+            control(perform(uid, key == "positive"))
+
+    def on_closed(nid, reason):
+        uid = state["uids"].pop(int(nid), None)
+        if uid is not None:
+            state["ids"].pop(uid, None)
+
+    session.add_signal_receiver(on_action, "ActionInvoked", "org.freedesktop.Notifications")
+    session.add_signal_receiver(on_closed, "NotificationClosed", "org.freedesktop.Notifications")
+
+    # ── the phone ──
+    def control(data):
+        cp = state["chars"].get(CONTROL_POINT)
+        if not cp:
+            return
+        dbus.Interface(system.get_object(BLUEZ, cp), "org.bluez.GattCharacteristic1").WriteValue(
+            dbus.Array(data, signature="y"), {"type": "request"},
+            reply_handler=lambda: None, error_handler=lambda e: None)
+
+    # one request at a time: responses carry no tag beyond the notification's uid
+    def next_request():
+        if state["waiting"] or not state["queue"]:
+            return
+        state["waiting"] = state["queue"].pop(0)
+        control(state["waiting"]["ask"])
+        GLib.timeout_add_seconds(5, lambda w=state["waiting"]: give_up(w))
+
+    def give_up(w):
+        if state["waiting"] is w:
+            state["waiting"] = None
+            state["buf"] = bytearray()
+            next_request()
+        return False
+
+    def on_source(data):
+        n = parse_source(data)
+        if not n:
+            return
+        if n["event"] == REMOVED:
+            nid = state["ids"].pop(n["uid"], None)
+            if nid:
+                state["uids"].pop(nid, None)
+                try:
+                    notify.CloseNotification(dbus.UInt32(nid))
+                except dbus.DBusException:
+                    pass
+            return
+        if not wanted(n, calls_handled()):
+            return
+        state["queue"].append({"n": n, "ask": ask_notification(n["uid"])})
+        next_request()
+
+    def on_data(data):
+        state["buf"] += bytes(data)
+        while state["buf"]:
+            r, used = parse_response(state["buf"])
+            if not r:
+                return
+            del state["buf"][:used]
+            w, state["waiting"] = state["waiting"], None
+            if r["kind"] == "notification" and w and "n" in w:
+                app_id = r["attrs"].get(A_APP, "")
+                if app_id and app_id not in app_names:
+                    state["pending"].setdefault(app_id, []).append((w["n"], r["attrs"]))
+                    if len(state["pending"][app_id]) == 1:
+                        state["queue"].insert(0, {"app": app_id, "ask": ask_app(app_id)})
+                else:
+                    post(w["n"], r["attrs"])
+            elif r["kind"] == "app":
+                name = r["attrs"].get(APP_DISPLAY_NAME, "") or r["app"]
+                app_names[r["app"]] = name
+                try:
+                    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+                    with open(cache_path, "w") as f:
+                        json.dump(app_names, f)
+                except OSError:
+                    pass
+                for n, attrs in state["pending"].pop(r["app"], []):
+                    post(n, attrs)
+            next_request()
+
+    def on_props(iface, changed, invalidated, path=None):
+        if iface == "org.bluez.GattCharacteristic1" and "Value" in changed:
+            if path == state["chars"].get(NOTIFICATION_SOURCE):
+                on_source(changed["Value"])
+            elif path == state["chars"].get(DATA_SOURCE):
+                on_data(changed["Value"])
+        elif iface == "org.bluez.Device1" and changed.get("Connected") is False and state["device"] and path == state["device"]["path"]:
+            lost()
+
+    system.add_signal_receiver(on_props, "PropertiesChanged", PROPS, BLUEZ, path_keyword="path")
+
+    def lost():
+        name = state["device"]["name"] if state["device"] else ""
+        state.update(device=None, chars={}, buf=bytearray(), queue=[], waiting=None, pending={})
+        say(state="waiting", device="", detail=("%s went away" % name) if name else "")
+        if not state["pairing"]:
+            advertise(True)
+
+    # look for the ANCS characteristics on a connected device
+    def scan(*_):
+        objs = system.get_object(BLUEZ, "/").GetManagedObjects(dbus_interface=OM)
+        found = {}
+        for path, ifs in objs.items():
+            ch = ifs.get("org.bluez.GattCharacteristic1")
+            if ch and str(ch.get("UUID", "")).lower() in (NOTIFICATION_SOURCE, CONTROL_POINT, DATA_SOURCE):
+                found[str(ch["UUID"]).lower()] = str(path)
+        if len(found) < 3 or state["device"]:
+            return
+        dev_path = found[CONTROL_POINT].split("/service")[0]
+        dev = objs.get(dev_path, {}).get("org.bluez.Device1", {})
+        state["device"] = {"path": dev_path, "name": str(dev.get("Alias") or dev.get("Name") or "iPhone")}
+        state["chars"] = found
+        say(state="connected", device=state["device"]["name"])
+        advertise(False)
+
+        def subscribe(uuid, then=None):
+            dbus.Interface(system.get_object(BLUEZ, found[uuid]), "org.bluez.GattCharacteristic1").StartNotify(
+                reply_handler=then or (lambda: None),
+                error_handler=lambda e: say(state="error", device=state["device"]["name"] if state["device"] else "",
+                                            detail="The phone said no: %s. On the iPhone: Settings, Bluetooth, (i), Share System Notifications" % e.get_dbus_message()))
+        # Data Source first, so no answer is missed
+        subscribe(DATA_SOURCE, lambda: subscribe(NOTIFICATION_SOURCE, lambda: say(state="ready", device=state["device"]["name"])))
+
+    system.add_signal_receiver(lambda *a: GLib.timeout_add(500, lambda: scan() and False), "InterfacesAdded", OM, BLUEZ)
+
+    def on_stdin(src, cond):
+        line = sys.stdin.readline()
+        if not line:
+            loop.quit()
+            return False
+        cmd = line.strip()
+        if cmd == "pair":
+            start_pairing()
+        elif cmd == "stop":
+            loop.quit()
+            return False
+        return True
+
+    GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP, on_stdin)
+    say(state="waiting", device="", name=os.uname().nodename)
+    advertise(True)
+    scan()
+    try:
+        loop.run()
+    finally:
+        end_pairing()
+        advertise(False)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

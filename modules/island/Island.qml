@@ -1108,8 +1108,14 @@ Scope {
         // a call ringing: tap the toast to answer (the bar's Discord panel has Answer too)
         // a call ringing: the island pops out with the caller (Answer / Decline)
         function onRinging(call: var) { root.flash("call", "", 45000); }
-        function onRingChanged() { if (!Discord.ring && root.activity === "call") root.activity = ""; }
+        function onRingChanged() { if (!Discord.ring && !Calls.ringing && root.activity === "call") root.activity = ""; }
         function onMuteToggled(mute: bool) { root.toast(mute ? "mic_off" : "mic", mute ? "Discord muted" : "Discord unmuted", mute ? "error" : "action", 1300); }
+    }
+    // a phone call over Bluetooth ringing: the same card (it fills itself in), Answer / Decline through PipeWire
+    Connections {
+        target: Calls
+        function onRang(call: var) { root.flash("call", "", 45000); }
+        function onRingingChanged() { if (!Calls.ringing && !Discord.ring && root.activity === "call") root.activity = ""; }
     }
     Connections {
         target: Hyprland
@@ -1620,6 +1626,35 @@ Scope {
                         }
                         TapHandler { onTapped: voiceChip.cmd ? (Voice.state === "listening" ? Voice.stop() : Voice.cancel()) : Dictation.state === "listening" ? Dictation.stop() : Dictation.cancel() }
                     }
+                    // live: a phone call over Bluetooth: the time on it (or "Calling…"),
+                    // and a red button to hang up
+                    Row {
+                        id: phoneChip
+                        visible: Look.v.islandLive && !!Calls.current
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: Calls.current?.state === "held" ? "phone_paused" : "call"; size: 16; fill: 1; color: Theme.tone("success") }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 160)
+                            elide: Text.ElideRight
+                            font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small); font.weight: Font.Medium
+                            font.features: { "tnum": 1 }
+                            color: Theme.text
+                            text: Calls.who(Calls.current) + "  " + Calls.elapsed
+                        }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 24; height: 24; radius: 12
+                            color: hangHover.hovered ? Theme.tone("error") : Qt.alpha(Theme.tone("error"), 0.22)
+                            Behavior on color { ColorAnimation { duration: Motion.fade(150); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ease } }
+                            scale: hangTap.pressed ? 0.92 : 1
+                            Behavior on scale { PressAnimation {} }
+                            Icon { anchors.centerIn: parent; name: "call_end"; size: 15; fill: 1; color: hangHover.hovered ? Theme.frame : Theme.tone("error") }
+                            HoverHandler { id: hangHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { id: hangTap; onTapped: Calls.hangup() }
+                        }
+                    }
                     // live: Discord. In a call: a deafen button, then who's
                     // there (talking lights them up). Unread DMs (never servers): the
                     // latest sender and a count; tap to go read them
@@ -1921,7 +1956,7 @@ Scope {
                         text: "+" + (Activities.items.length - 2)
                     }
                     Rectangle { // between live chips and the rest
-                        visible: Activities.items.length > 0 || Recorder.recording || Countdown.mode !== "" || Discord.inCall || Discord.dmCount > 0 || Dictation.active || Voice.active
+                        visible: Activities.items.length > 0 || Recorder.recording || Countdown.mode !== "" || Discord.inCall || Discord.dmCount > 0 || Dictation.active || Voice.active || phoneChip.visible
                         anchors.verticalCenter: parent.verticalCenter
                         width: 1; height: 14
                         color: Qt.alpha(Theme.text, 0.15)
@@ -2272,7 +2307,8 @@ Scope {
                     SwapFade on opacity {}
                     // kept while the card fades out (Discord.ring is null by then)
                     property var call: null
-                    Connections { target: Discord; function onRingChanged() { if (Discord.ring) callCard.call = Discord.ring; } }
+                    Connections { target: Discord; function onRingChanged() { if (Discord.ring) callCard.call = Object.assign({ kind: "discord" }, Discord.ring); } }
+                    Connections { target: Calls; function onRang(call: var) { callCard.call = { kind: "phone", name: Calls.who(call), avatar: "", sub: "Call on " + Calls.phoneName(call.address) }; } }
                     Connections { target: Demo; function onPopWanted(kind) { if (kind === "call") callCard.call = Demo.worst ? DemoData.worstRing : DemoData.ring; } }
                     // springs in: a little late, so the island has room first
                     property real pop: visible ? 1 : 0
@@ -2367,7 +2403,7 @@ Scope {
                             font.pixelSize: Theme.small
                             font.letterSpacing: Theme.track(Theme.small)
                             color: Theme.subtext
-                            text: "Discord call"
+                            text: callCard.call?.sub ?? "Discord call"
                         }
                     }
                     Row {
@@ -2389,8 +2425,8 @@ Scope {
                             Icon { anchors.centerIn: parent; name: cb.glyph; size: 22; fill: 1; color: Theme.frame }
                             MouseArea { id: cbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cb.hit() }
                         }
-                        CallBtn { glyph: "call_end"; tone: Theme.tone("error"); onHit: { Discord.dismiss(); root.activity = ""; } }
-                        CallBtn { glyph: "call"; tone: Theme.tone("success"); onHit: { Discord.answer(); root.activity = ""; } }
+                        CallBtn { glyph: "call_end"; tone: Theme.tone("error"); onHit: { if (callCard.call?.kind === "phone") Calls.hangup(); else Discord.dismiss(); root.activity = ""; } }
+                        CallBtn { glyph: "call"; tone: Theme.tone("success"); onHit: { if (callCard.call?.kind === "phone") Calls.answer(); else Discord.answer(); root.activity = ""; } }
                     }
                 }
 

@@ -1399,6 +1399,148 @@ FloatingWindow {
                         Word { text: "Send copied link"; glyph: "send_to_mobile"; onHit: clipLink.running = true }
                     }
                 }
+                // a phone over Bluetooth: speaker, internet, proximity lock (services/PhoneBt.qml, Calls.qml)
+                Group {
+                    id: btg
+                    readonly property var p: PhoneBt.phone
+                    readonly property string who: p?.name ?? "your phone"
+                    visible: shown && !!p
+                    title: "Over Bluetooth" + (p ? " · " + p.name : "")
+                    Setting {
+                        visible: PhoneBt.phones.length > 1
+                        label: "Which phone"; words: "bluetooth phone choose"
+                        Dropdown { options: PhoneBt.phones.map(d => ({ v: d.address, t: d.name })); value: btg.p?.address ?? ""; onChose: v => Settings.btPhone = v }
+                    }
+                    Setting {
+                        label: "Use as speaker"; words: "bluetooth phone audio speaker music calls hands-free"
+                        hint: Calls.speakerBusy ? "Connecting…" : btg.p?.connected ? "Its sound and calls come here" : "Connect to play its sound here and take its calls"
+                        Toggle { checked: !!btg.p?.connected; onToggled: Calls.setSpeaker(btg.p.address, !btg.p.connected) }
+                    }
+                    Setting {
+                        label: "Use its internet"; words: "hotspot tether internet bluetooth pan personal hotspot"
+                        hint: PhoneBt.netError || (PhoneBt.online ? "Online through " + btg.who : PhoneBt.joining ? "Joining…" : "Its Personal Hotspot, over Bluetooth (turn that on, on the phone)")
+                        Toggle { checked: PhoneBt.online || PhoneBt.joining; onToggled: PhoneBt.hotspot(!(PhoneBt.online || PhoneBt.joining)) }
+                    }
+                    Setting {
+                        label: "Lock when it leaves"; words: "proximity lock away range dynamic lock security"
+                        hint: !Settings.proximityLock ? "Locks this computer when " + btg.who + " goes out of Bluetooth range"
+                            : PhoneBt.away ? "It's gone: locking in " + Settings.proximityGrace + " s unless it comes back"
+                            : btg.p?.connected ? "On · watching " + btg.who : "On · it isn't connected, so there's nothing to watch yet"
+                        last: true
+                        Row {
+                            spacing: 10
+                            Dropdown { visible: Settings.proximityLock; anchors.verticalCenter: parent.verticalCenter; options: [{ v: 15, t: "After 15 s" }, { v: 30, t: "After 30 s" }, { v: 60, t: "After 1 min" }, { v: 120, t: "After 2 min" }]; value: Settings.proximityGrace; onChose: v => Settings.proximityGrace = v }
+                            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: Settings.proximityLock; onToggled: Settings.proximityLock = !Settings.proximityLock }
+                        }
+                    }
+                }
+                // its contacts and texts (services/PhoneData.qml)
+                Group {
+                    id: pcg
+                    property string q: ""
+                    readonly property var hits: PhoneData.find(q)
+                    readonly property string where: "On the iPhone: Settings, Bluetooth, ⓘ beside " + (PhoneNotifs.name || "this computer") + ", then "
+                    visible: shown && !!PhoneBt.phone
+                    title: "Contacts"
+                    Setting {
+                        label: PhoneData.contacts.length ? PhoneData.contacts.length + " contacts" : "No contacts yet"
+                        hint: PhoneData.contactsError === "denied" ? pcg.where + "turn on “Sync Contacts”"
+                            : PhoneData.contactsError === "unreachable" ? "The phone isn't in range"
+                            : PhoneData.contactsError ? "Couldn't read them" : "They name callers and texts. Kept on this computer, readable only by you"
+                        words: "contacts phonebook sync pbap"
+                        last: PhoneData.contacts.length === 0
+                        Word { text: PhoneData.busy ? "Syncing…" : "Sync"; glyph: "sync"; onHit: PhoneData.sync() }
+                    }
+                    Setting {
+                        visible: PhoneData.contacts.length > 0
+                        label: "Find someone"; words: "search contact call text"
+                        last: pcg.hits.length === 0
+                        Field { width: 220; placeholder: "Name or number"; text: pcg.q; onAccepted: pcg.q = text; onTextChanged: pcg.q = text }
+                    }
+                    Repeater {
+                        model: pcg.hits
+                        Setting {
+                            required property var modelData
+                            required property int index
+                            label: modelData.name; hint: modelData.numbers.join(" · ")
+                            words: "contact " + modelData.name
+                            last: index === pcg.hits.length - 1
+                            Row {
+                                spacing: 8
+                                Word { visible: Calls.gateways.length > 0; text: "Call"; glyph: "call"; onHit: Calls.dial(modelData.numbers[0]) }
+                                Word { text: "Text"; glyph: "sms"; onHit: { texts.to = modelData.numbers[0]; texts.toName = modelData.name; } }
+                            }
+                        }
+                    }
+                }
+                Group {
+                    id: texts
+                    property string to: ""
+                    property string toName: ""
+                    visible: shown && !!PhoneBt.phone
+                    title: "Texts"
+                    function when(t: real): string {
+                        if (!t) return "";
+                        const d = new Date(t * 1000), now = new Date();
+                        return d.toDateString() === now.toDateString() ? Qt.formatTime(d, Look.v.clock24 ? "HH:mm" : "h:mm AP") : Qt.formatDate(d, "d MMM");
+                    }
+                    Setting {
+                        visible: PhoneData.messagesError !== "" || PhoneData.messages.length === 0
+                        label: PhoneData.messagesError === "denied" ? "The phone keeps its texts private" : "No texts yet"
+                        hint: PhoneData.messagesError === "denied" ? pcg.where + "turn on “Show Notifications”"
+                            : PhoneData.messagesError === "unreachable" ? "The phone isn't in range"
+                            : PhoneData.messagesError ? "Couldn't read them" : "The phone's latest texts show here"
+                        words: "texts sms messages map"
+                        Word { text: PhoneData.busy ? "Syncing…" : "Sync"; glyph: "sync"; onHit: PhoneData.sync() }
+                    }
+                    Setting {
+                        label: texts.to ? "To " + (texts.toName || PhoneData.nameFor(texts.to) || texts.to) : "New text"
+                        hint: PhoneData.sendNote || (texts.to ? "" : "Pick someone in Contacts, or Reply to a text")
+                        words: "send text sms message reply"
+                        Row {
+                            spacing: 8
+                            Field { id: msgField; width: 260; placeholder: texts.to ? "Message" : "Number"; onAccepted: { if (!texts.to) { texts.to = text; text = ""; } else { PhoneData.send(texts.to, text); text = ""; } } }
+                            Word { visible: texts.to !== ""; text: "Send"; glyph: "send"; accent: true; onHit: { PhoneData.send(texts.to, msgField.text); msgField.text = ""; } }
+                            Btn { visible: texts.to !== ""; glyph: "close"; anchors.verticalCenter: parent.verticalCenter; onHit: { texts.to = ""; texts.toName = ""; PhoneData.sendNote = ""; } }
+                        }
+                    }
+                    Repeater {
+                        model: PhoneData.messages.slice(0, 15)
+                        Setting {
+                            required property var modelData
+                            required property int index
+                            readonly property string from: PhoneData.nameFor(modelData.number) || modelData.name || modelData.number
+                            label: (modelData.folder === "sent" ? "You → " : "") + from + (modelData.read ? "" : "  ●")
+                            hint: modelData.text + "  ·  " + texts.when(modelData.time)
+                            words: "text sms message " + from + " " + modelData.text
+                            last: index === Math.min(15, PhoneData.messages.length) - 1
+                            Word { visible: !!modelData.number; text: "Reply"; glyph: "reply"; onHit: { texts.to = modelData.number; texts.toName = from; } }
+                        }
+                    }
+                }
+                // an iPhone's notifications over Bluetooth (services/PhoneNotifs.qml)
+                Group {
+                    title: "iPhone notifications"
+                    Setting {
+                        label: "Show them here"
+                        hint: !Settings.iphoneNotifs ? "Over Bluetooth, while the phone is nearby. Messages, apps and calls, with the phone's own buttons"
+                            : PhoneNotifs.state === "ready" ? "From " + PhoneNotifs.device + (PhoneNotifs.count ? " · " + PhoneNotifs.count + " so far" : "")
+                            : PhoneNotifs.state === "connected" ? PhoneNotifs.device + " connected, asking for its notifications…"
+                            : PhoneNotifs.state === "error" ? PhoneNotifs.detail
+                            : "Waiting for a paired iPhone nearby" + (PhoneNotifs.detail ? " · " + PhoneNotifs.detail : "")
+                        words: "iphone ios ancs bluetooth notifications apple messages"
+                        Toggle { checked: Settings.iphoneNotifs; onToggled: Settings.iphoneNotifs = !Settings.iphoneNotifs }
+                    }
+                    Setting {
+                        visible: Settings.iphoneNotifs
+                        label: PhoneNotifs.pairing ? (PhoneNotifs.passkey ? "Code: " + PhoneNotifs.passkey : "Pairing for a minute…") : "Pair an iPhone"
+                        hint: PhoneNotifs.pairing ? (PhoneNotifs.passkey ? "If your iPhone shows the same code, tap Pair on it" : "On the iPhone: Settings, Bluetooth, then tap " + (PhoneNotifs.name || "this computer") + " under Other Devices")
+                            : "Once paired, allow \"Share System Notifications\" when the iPhone asks (or later: Settings, Bluetooth, ⓘ)"
+                        words: "iphone pair bluetooth share system notifications"
+                        last: true
+                        Word { visible: !PhoneNotifs.pairing; text: "Pair"; glyph: "bluetooth_searching"; onHit: PhoneNotifs.pair() }
+                    }
+                }
                 Group {
                     title: "Asking to pair"
                     visible: shown && Phone.asking.length > 0

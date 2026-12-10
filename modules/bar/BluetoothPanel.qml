@@ -132,13 +132,23 @@ PanelColumn {
             lit: d.connected
             dim: !d.paired && !d.connected
             readonly property bool pairingNow: d.pairing || root.pairingAddr === d.address
-            busy: pairingNow || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting
+            // a phone: its sound and calls can come to this computer (services/Calls.qml)
+            readonly property bool phone: !Demo.on && d.paired && /phone/.test(d.icon ?? "")
+            busy: pairingNow || Calls.speakerBusy === d.address || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting
             sub: pairingNow ? "Pairing…"
                 : !d.paired && root.pairErrors[d.address] ? root.pairErrors[d.address]
                 : d.state === BluetoothDeviceState.Connecting ? "Connecting…"
                 : d.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
+                : row.phone && d.connected ? "Its sound and calls play here"
+                : row.phone ? "Switch on to use this computer as its speaker"
                 : d.connected ? (d.batteryAvailable ? `Connected · ${Math.round(d.battery * 100)}%` : "Connected")
                 : d.paired ? "Paired" : "Tap to pair"
+            Toggle {
+                visible: row.phone
+                anchors.verticalCenter: parent?.verticalCenter
+                checked: row.d.connected
+                onToggled: Calls.setSpeaker(row.d.address, !row.d.connected)
+            }
             // freshly paired: trust it and connect
             Connections {
                 target: typeof row.d?.pairedChanged === "function" ? row.d : null   // a real device, not a demo one
@@ -146,7 +156,7 @@ PanelColumn {
             }
             onClicked: {
                 if (Demo.on) return;
-                if (d.connected) d.disconnect();
+                if (d.connected) { PhoneBt.onPurpose(d.address); d.disconnect(); }
                 else if (d.paired) { d.trusted = true; d.connect(); }
                 else if (row.pairingNow) { pairer.running = false; root.pairingAddr = ""; }
                 else root.pair(d);

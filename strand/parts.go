@@ -53,8 +53,8 @@ func allParts() []*part {
 		},
 		{
 			id: "phone", name: "Phone link", on: true,
-			blurb: "Your phone through KDE Connect: its battery, ringing it, sending it links",
-			pkgs:  []string{"kdeconnect"},
+			blurb: "Your phone through KDE Connect (battery, ringing it, links) and an iPhone's notifications over Bluetooth",
+			pkgs:  []string{"kdeconnect", "python-dbus", "python-gobject"},
 		},
 		{
 			id: "pearl", name: "Pearl", on: true,

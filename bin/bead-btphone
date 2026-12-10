@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""bead-btphone: a phone's contacts and texts over Bluetooth (services/PhoneData.qml).
+
+Through BlueZ's OBEX service (obexd, org.bluez.obex on the session bus), the
+way car kits do it:
+  contacts: Phonebook Access (PBAP), the phone's contacts as vCards
+  texts:    Message Access (MAP), the inbox and sent messages, and sending one
+
+An iPhone keeps both behind switches: Settings, Bluetooth, (i) beside this
+computer, "Sync Contacts" and "Show Notifications" (messages).
+
+  bead-btphone ADDRESS contacts        -> {"contacts": [{"name", "numbers": [...]}]}
+  bead-btphone ADDRESS messages [N]    -> {"messages": [{"id", "folder", "name", "number", "text", "time", "read"}]}
+  bead-btphone ADDRESS send NUMBER TEXT  (or the text on stdin) -> {"sent": true}
+Errors: {"error": "contacts|messages|send", "detail": "...", "code": "denied|unreachable|failed"}
+
+Needs python-dbus (the same as bead-ancs).
+"""
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+
+# ── pure parts (tests/btphone_test.py) ──
+
+def _unfold(text):
+    # vCard lines may be folded (a CRLF and a space); quoted-printable soft breaks end in "="
+    text = text.replace("\r\n", "\n")
+    text = re.sub(r"\n[ \t]", "", text)
+    return re.sub(r"=\n", "", text)
+
+
+def _qp(value):
+    return re.sub(rb"=([0-9A-Fa-f]{2})", lambda m: bytes([int(m.group(1), 16)]), value.encode("latin-1", "replace")).decode("utf-8", "replace")
+
+
+def _value(line):
+    head, _, value = line.partition(":")
+    if "QUOTED-PRINTABLE" in head.upper():
+        value = _qp(value)
+    return head, value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()
+
+
+def parse_vcards(text):
+    """vCards -> [{"name", "numbers"}], those with a number, sorted by name."""
+    out = []
+    for card in re.findall(r"BEGIN:VCARD(.*?)END:VCARD", _unfold(text), re.S | re.I):
+        name, n_name, numbers = "", "", []
+        for line in card.split("\n"):
+            if ":" not in line:
+                continue
+            head, value = _value(line)
+            key = head.split(";")[0].upper()
+            if key == "FN":
+                name = value
+            elif key == "N":
+                parts = [p for p in value.split(";") if p]
+                n_name = " ".join(reversed(parts[:2])) if parts else ""
+            elif key == "TEL" and value and value not in numbers:
+                numbers.append(value)
+        name = name or n_name
+        if numbers and name:
+            out.append({"name": name, "numbers": numbers})
+    out.sort(key=lambda c: c["name"].lower())
+    return out
+
+
+def digits(number):
+    """A number for matching: its last 9 digits (so +44 7700... matches 07700...)."""
+    d = re.sub(r"\D", "", str(number or ""))
+    return d[-9:] if len(d) >= 7 else d
+
+
+def map_time(stamp):
+    """MAP's 20261209T193512 (local time) -> epoch seconds, or 0."""
+    try:
+        return int(time.mktime(time.strptime(str(stamp)[:15], "%Y%m%dT%H%M%S")))
+    except ValueError:
+        return 0
+
+
+def bmessage(number, text):
+    """A text to push, as MAP's bMessage (CRLF lines, LENGTH covers the MSG block)."""
+    msg = "BEGIN:MSG\r\n" + text.replace("\r\n", "\n").replace("\n", "\r\n") + "\r\nEND:MSG\r\n"
+    return ("BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:UNREAD\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
+            "BEGIN:BENV\r\nBEGIN:VCARD\r\nVERSION:2.1\r\nN:\r\nTEL:" + re.sub(r"[^\d+*#]", "", number) + "\r\nEND:VCARD\r\n"
+            "BEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + str(len(msg.encode())) + "\r\n" + msg
+            + "END:BBODY\r\nEND:BENV\r\nEND:BMSG\r\n")
+
+
+def why(dbus_message):
+    """An OBEX failure -> (code, words)."""
+    m = str(dbus_message)
+    if re.search(r"0x4[13]\b|Forbidden|Unauthorized", m):
+        return "denied", "The phone said no"
+    if re.search(r"Host is down|not available|No route|Connection refused|Timeout|timed out|112|113", m, re.I):
+        return "unreachable", "The phone isn't reachable"
+    return "failed", m
+
+
+# ── talking to obexd ──
+
+def say(**kw):
+    sys.stdout.write(json.dumps(kw) + "\n")
+    sys.stdout.flush()
+
+
+def main(argv):
+    if len(argv) < 3 or argv[2] not in ("contacts", "messages", "send"):
+        sys.stderr.write("usage: bead-btphone ADDRESS contacts|messages [N]|send NUMBER\n")
+        return 2
+    address, what = argv[1], argv[2]
+    try:
+        import dbus
+    except ImportError:
+        say(error=what, code="failed", detail="Needs python-dbus")
+        return 1
+    bus = dbus.SessionBus()
+    OBEX = "org.bluez.obex"
+    client = dbus.Interface(bus.get_object(OBEX, "/org/bluez/obex"), "org.bluez.obex.Client1")
+
+    def wait(transfer):
+        props = dbus.Interface(bus.get_object(OBEX, transfer), "org.freedesktop.DBus.Properties")
+        for _ in range(600):
+            try:
+                st = str(props.Get("org.bluez.obex.Transfer1", "Status"))
+            except dbus.DBusException:
+                return True     # gone: it finished
+            if st == "complete":
+                return True
+            if st == "error":
+                return False
+            time.sleep(0.1)
+        return False
+
+    session = None
+    try:
+        session = client.CreateSession(address, {"Target": "pbap" if what == "contacts" else "map"}, timeout=40)
+        obj = bus.get_object(OBEX, session)
+        if what == "contacts":
+            pb = dbus.Interface(obj, "org.bluez.obex.PhonebookAccess1")
+            pb.Select("int", "pb")
+            fd, path = tempfile.mkstemp(prefix="bead-pb-", suffix=".vcf")
+            os.close(fd)
+            try:
+                transfer, _ = pb.PullAll(path, {"Format": "vcard30", "Fields": dbus.Array(["FN", "N", "TEL"], signature="s")})
+                if not wait(transfer):
+                    raise RuntimeError("The transfer failed")
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    say(contacts=parse_vcards(f.read()))
+            finally:
+                os.unlink(path)
+        elif what == "messages":
+            n = int(argv[3]) if len(argv) > 3 else 40
+            m = dbus.Interface(obj, "org.bluez.obex.MessageAccess1")
+            m.SetFolder("/telecom/msg")
+            out = []
+            for folder in ("inbox", "sent"):
+                try:
+                    listed = m.ListMessages(folder, {"MaxCount": dbus.UInt16(n), "SubjectLength": dbus.Byte(255)})
+                except dbus.DBusException:
+                    continue
+                for path, p in listed:
+                    sent = folder == "sent"
+                    out.append({"id": str(path).rsplit("/", 1)[-1], "folder": folder,
+                                "name": str(p.get("Recipient" if sent else "Sender", "")),
+                                "number": str(p.get("RecipientAddress" if sent else "SenderAddress", "")),
+                                "text": str(p.get("Subject", "")), "time": map_time(p.get("Timestamp", "")),
+                                "read": bool(p.get("Read", True)) or sent, "type": str(p.get("Type", ""))})
+            out.sort(key=lambda x: -x["time"])
+            say(messages=out)
+        else:
+            number = argv[3] if len(argv) > 3 else ""
+            text = (argv[4] if len(argv) > 4 else sys.stdin.read()).strip()
+            if not number or not text:
+                say(error="send", code="failed", detail="Nothing to send")
+                return 1
+            m = dbus.Interface(obj, "org.bluez.obex.MessageAccess1")
+            m.SetFolder("/telecom/msg")
+            fd, path = tempfile.mkstemp(prefix="bead-msg-", suffix=".bmsg")
+            with os.fdopen(fd, "w", newline="") as f:
+                f.write(bmessage(number, text))
+            try:
+                transfer, _ = m.PushMessage(path, "outbox", {"Charset": "utf8"})
+                ok = wait(transfer)
+            finally:
+                os.unlink(path)
+            say(sent=ok) if ok else say(error="send", code="failed", detail="The phone didn't take it (iPhones may not allow sending this way)")
+    except dbus.DBusException as e:
+        code, words = why(e.get_dbus_message())
+        say(error=what, code=code, detail=words)
+        return 1
+    except (RuntimeError, OSError) as e:
+        say(error=what, code="failed", detail=str(e))
+        return 1
+    finally:
+        if session:
+            try:
+                client.RemoveSession(session)
+            except dbus.DBusException:
+                pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

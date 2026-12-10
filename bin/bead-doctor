@@ -68,6 +68,8 @@ check murmur whisper "whisper-server (Murmur)" "Install whisper-cpp" whisper-cpp
 check murmur llama "llama-server (Murmur)" "Install llama-cpp" llama-cpp has llama-server
 check murmur models "Murmur's models" "Re-run ./install.sh and choose Murmur" "" test -f "${XDG_DATA_HOME:-$HOME/.local/share}/bead-models/ggml-base.en.bin"
 check phone kdeconnect "KDE Connect (Phone link)" "Install kdeconnect" kdeconnect has kdeconnectd
+check phone pydbus "Python D-Bus (iPhone notifications over Bluetooth)" "Install python-dbus" python-dbus python3 -c "import dbus"
+check phone pygobject "Python GObject (iPhone notifications over Bluetooth)" "Install python-gobject" python-gobject python3 -c "from gi.repository import GLib"
 check phone ports "KDE Connect's ports are open in the firewall (1714–1764)" "sudo ufw allow 1714:1764/udp && sudo ufw allow 1714:1764/tcp" "" \
 	sh -c '! systemctl is-active --quiet ufw || { grep -Eq -- "-p udp .*--dports 1714:1764 -j ACCEPT" /etc/ufw/user.rules && grep -Eq -- "-p tcp .*--dports 1714:1764 -j ACCEPT" /etc/ufw/user.rules; }'
 check extra aur "An AUR helper (installing from the AUR)" "Install paru or yay" "" sh -c 'command -v paru || command -v yay'

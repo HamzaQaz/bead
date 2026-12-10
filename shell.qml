@@ -44,6 +44,9 @@ ShellRoot {
     readonly property int updatesWarm: Updates.count // starts the update checks
     readonly property string releaseWarm: Release.version // bead's own version: "what's new" and the daily release check
     readonly property bool warmScreen: NightLight.warm // starts the night light's schedule
+    readonly property string iphoneWarm: PhoneNotifs.state // starts the iPhone notifications helper when it's on
+    readonly property bool phoneNear: PhoneBt.near   // starts the proximity lock watch
+    readonly property int phoneContacts: PhoneData.contacts.length // syncs contacts and texts while the phone is near
     readonly property bool hyprKept: Hypr.loaded     // re-applies Settings → Hyprland when hyprland.lua does not load it
     readonly property bool gaming: GameMode.active // starts watching for games
     readonly property string clipSeen: ClipHints.last // starts reading copies
