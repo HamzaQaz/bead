@@ -119,11 +119,24 @@ Singleton {
     property real momentLeft: 0    // 1 → 0 over its time (the bar under it)
     NumberAnimation on momentLeft { id: momentRun; from: 1; to: 0; duration: 6500; running: false }
     property bool momentHeld: false   // hovered or being dragged: it stays
+    // a new moment, or none: whatever held the last one doesn't hold this one. A
+    // moment that went while the pointer was on it never heard it leave, and
+    // stayed held, so every moment after it stayed until you pressed Keep
+    onMomentChanged: momentHeld = false
     function offer(path: string, isDir: bool): void {
         if (!path || Demo.on) return;
         moment = S.item(path, isDir, Date.now());
+        momentHeld = false;
+        run(6500, 1);
+    }
+    // the timer and the bar round the island's edge, together
+    function run(ms: int, from: real): void {
+        momentTimer.interval = ms;
         momentTimer.restart();
-        momentRun.restart();
+        momentRun.stop();
+        momentRun.from = from;
+        momentRun.duration = ms;
+        momentRun.start();
     }
     function keepMoment(): void {
         if (!moment) return;
@@ -136,9 +149,11 @@ Singleton {
         interval: 6500
         onTriggered: if (root.momentHeld) restart(); else root.moment = null
     }
+    // let go of it (the pointer left, a drag ended): a short while more, not the
+    // whole time again
     onMomentHeldChanged: {
-        if (momentHeld) { momentRun.pause(); return; }
-        if (moment) { momentTimer.restart(); momentRun.restart(); }
+        if (momentHeld) { momentTimer.stop(); momentRun.pause(); return; }
+        if (moment) run(2500, Math.max(momentLeft, 0.05));
     }
 
     // a screenshot also lands on the clipboard: one moment, not two
@@ -189,15 +204,21 @@ Singleton {
     }
 
     // ── copied images: written to a file so apps can take them ──
+    // The image is read from the watcher's stdin, never fetched a second time:
+    // wl-paste --watch hands the command the clipboard, and a command that
+    // left it unread while it pasted again stalled the copying app on a full
+    // pipe, so pasting the image hung the app you pasted into, and the
+    // shelf got an empty file. --type image: text copies don't run it at all.
     Process {
         id: clipWatch
         running: true
-        command: ["sh", "-c", 'dir="$1"; mkdir -p "$dir"; exec wl-paste --watch sh -c \'
-            t=$(wl-paste --list-types 2>/dev/null)
-            printf "%s\\n" "$t" | grep -q passwordManagerHint && exit 0
-            m=$(printf "%s\\n" "$t" | grep -m1 -E "^image/(png|jpeg|webp|gif)$") || exit 0
-            f="$0/copied-$(date +%H%M%S)-$$.${m#image/}"
-            wl-paste --type "$m" > "$f" 2>/dev/null && [ -s "$f" ] && echo "$f" || rm -f "$f"\' "$dir"', "sh", root.clipDir]
+        command: ["sh", "-c", 'dir="$1"; mkdir -p "$dir"; exec wl-paste --type image --watch sh -c \'
+            f="$0/copied-$(date +%H%M%S)-$$"
+            cat > "$f.part" || { rm -f "$f.part"; exit 0; }
+            [ "${CLIPBOARD_STATE:-data}" = data ] && [ -s "$f.part" ] || { rm -f "$f.part"; exit 0; }
+            wl-paste --list-types 2>/dev/null | grep -q passwordManagerHint && { rm -f "$f.part"; exit 0; }
+            case $(file -b --mime-type "$f.part") in image/png) e=png ;; image/jpeg) e=jpeg ;; image/webp) e=webp ;; image/gif) e=gif ;; *) rm -f "$f.part"; exit 0 ;; esac
+            mv "$f.part" "$f.$e" && echo "$f.$e"\' "$dir"', "sh", root.clipDir]
         stdout: SplitParser {
             onRead: line => root.copied(line.trim())
         }

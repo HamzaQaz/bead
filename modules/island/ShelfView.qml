@@ -22,6 +22,12 @@ Item {
     property bool active: false
     property bool dropping: false   // something is being dragged over the island
     property bool showMoment: false // offering Shelf.moment instead of the shelf
+    // the pointer's on the moment and not carrying it off: the island takes the
+    // keyboard and a focus grab then (Island.qml), so Esc or a click anywhere
+    // else puts it away. Not while dragging, which a grab would cut short.
+    property bool carrying: false
+    readonly property bool momentGrab: showMoment && !!Shelf.moment && momentHover.hovered && !carrying
+    function focusMoment(): void { momentItem.forceActiveFocus(); }
     signal tookOut(var item)        // a drag out ended (for the undo toast)
 
     readonly property real pad: 14
@@ -152,6 +158,7 @@ Item {
         Drag.hotSpot: Qt.point(width / 2, height / 2)
         Drag.onDragFinished: {
             t.Drag.active = false;
+            root.carrying = false;
             Shelf.momentHeld = false;
             if (Shelf.droppedBack) { Shelf.droppedBack = false; return; } // let go over the island itself
             if (root.showMoment) { Shelf.dropMoment(); return; }
@@ -164,6 +171,7 @@ Item {
             target: null
             onActiveChanged: {
                 if (!active) return;
+                root.carrying = true;
                 Shelf.momentHeld = root.showMoment;
                 card.grabToImage(r => { t.Drag.imageSource = r.url; t.Drag.active = true; });
             }
@@ -231,9 +239,11 @@ Item {
 
     // ── the moment: one thing, just made ──
     Item {
+        id: momentItem
         visible: root.showMoment && !!Shelf.moment
         anchors.fill: parent
-        HoverHandler { onHoveredChanged: Shelf.momentHeld = hovered }
+        Keys.onEscapePressed: Shelf.dropMoment()
+        HoverHandler { id: momentHover; onHoveredChanged: if (!root.carrying) Shelf.momentHeld = hovered }
         Loader {
             x: root.pad; anchors.verticalCenter: parent.verticalCenter
             active: root.showMoment && !!Shelf.moment

@@ -1271,6 +1271,37 @@ Scope {
                 active: win.grabbing
                 onCleared: if (win.grabbing) { win.grabbing = false; root.launcherOpen = false; root.overviewOpen = false; }
             }
+            // the shelf's moment, while you're on it: Esc or a click anywhere else
+            // puts it away (the file stays where it is). Only while hovered, so a
+            // moment that just appeared never takes the keyboard from your app
+            // (Ctrl+V right after copying an image). The keyboard first, then the
+            // grab once the layer has it (as the launcher does): asked for together,
+            // Hyprland cleared the grab at once, which hid the moment on hover.
+            property bool momentKeys: false
+            property bool momentGrabbing: false
+            readonly property bool momentGrab: shelfView.momentGrab
+            onMomentGrabChanged: {
+                if (momentGrab) momentKeysTimer.restart();
+                else { momentKeysTimer.stop(); momentGrabTimer.stop(); momentGrabbing = false; momentKeys = false; }
+            }
+            Timer {
+                id: momentKeysTimer
+                interval: 150
+                onTriggered: { win.momentKeys = win.momentGrab; if (win.momentKeys) { momentFocus.restart(); momentGrabTimer.restart(); } }
+            }
+            Timer { id: momentFocus; interval: 120; onTriggered: if (win.momentKeys) shelfView.focusMoment() }
+            Timer { id: momentGrabTimer; interval: 250; onTriggered: { win.momentGrabbing = win.momentKeys && win.momentGrab; win.momentGrabAt = Date.now(); } }
+            property real momentGrabAt: 0
+            HyprlandFocusGrab {
+                windows: [win]
+                active: win.momentGrabbing
+                // cleared straight away isn't you clicking elsewhere: keep the moment
+                onCleared: {
+                    if (!win.momentGrabbing) return;
+                    win.momentGrabbing = false;
+                    if (Date.now() - win.momentGrabAt > 300) Shelf.dropMoment();
+                }
+            }
             readonly property bool showMedia: Look.v.islandMedia && root.playing && (root.peek || hovered)
             // clock ↔ track: fade the old one out, swap at the low point, let the
             // pill reshape, then fade the new one in (a cut used to jump, and the
@@ -1293,12 +1324,15 @@ Scope {
             property bool mediaCard: false
             // the shelf (services/Shelf.qml): hover shows it instead of the media card
             // while it holds anything; a drag over the island grows into its drop
-            // target; and the moment after a screenshot or download shows here (the
-            // screen you're on)
+            // target; and the moment after a screenshot or download shows here
+            // (below)
             property bool shelfCard: false
             property bool dropping: false
-            readonly property bool momentHere: !!Shelf.moment && (Hyprland.focusedMonitor?.name ?? "") === modelData.name
-            readonly property bool shelfShown: ((shelfCard || Shelf.showing && (Hyprland.focusedMonitor?.name ?? "") === modelData.name) && Shelf.count > 0) || dropping || momentHere
+            // one island (on the home screen): the moment shows on it whichever
+            // monitor has focus (only showing with the home screen focused, a
+            // download's moment went unseen while you worked on the other one)
+            readonly property bool momentHere: !!Shelf.moment
+            readonly property bool shelfShown: ((shelfCard || Shelf.showing) && Shelf.count > 0) || dropping || momentHere
             Timer { id: dropLeave; interval: 220; onTriggered: win.dropping = false }
             Timer {
                 id: openTimer
@@ -1361,7 +1395,7 @@ Scope {
             readonly property bool dashKeys: root.pinnedOn === modelData.name && state === "open"
             onDashKeysChanged: if (dashKeys) dashFocus.restart()
             Timer { id: dashFocus; interval: 140; onTriggered: if (win.dashKeys) dash.takeKeys() }
-            WlrLayershell.keyboardFocus: Passkey.asking || Polkit.asking || root.launcherOpen || root.overviewOpen || dashKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: Passkey.asking || Polkit.asking || root.launcherOpen || root.overviewOpen || dashKeys || momentKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // input: the island itself, plus the top frame strip (hover opens it)
             mask: Region {
                 item: win.state === "tucked" ? null : hit
