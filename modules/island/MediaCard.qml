@@ -39,9 +39,16 @@ Item {
     }
     // the cover, behind it all: inset, so a rim of the island shows around it
     readonly property real inset: 6
+    // the island's size right now (its springs): while it's still growing into
+    // the card the cover keeps inside it; at full size it drew square corners
+    // out past the island's edge for a few frames
+    property real liveW: width
+    property real liveH: height
     CoverBackdrop {
-        anchors.fill: parent
-        anchors.margins: root.inset
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.inset
+        width: Math.max(0, Math.min(root.width, root.liveW) - 2 * root.inset)
+        height: Math.max(0, Math.min(root.height, root.liveH) - 2 * root.inset)
         radius: Math.max(0, root.radius - root.inset)
         source: root.player?.trackArtUrl ?? ""
         blur: 0.6

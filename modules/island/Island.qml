@@ -2654,6 +2654,8 @@ Scope {
                     height: wantH
                     player: root.player
                     radius: win.radius
+                    liveW: sw.value
+                    liveH: sh.value
                     active: win.state === "media"
                     pointerIn: win.pointerIn
                     opacity: active ? 1 : 0
