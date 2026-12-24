@@ -55,7 +55,7 @@ Singleton {
     }
     Process { id: snapping; onExited: root.finishLock() }
     Timer { id: snapGuard; interval: 800; onTriggered: root.finishLock() } // never hold a lock up
-    function stillFor(name: string): string { return stillGen > 0 ? "file://" + stillDir + "/" + name + ".ppm?" + stillGen : ""; }
+    function stillFor(name: string): string { return stillGen > 0 && name ? "file://" + stillDir + "/" + name + ".ppm?" + stillGen : ""; }
     function reset(): void { password = ""; st = "idle"; errorText = ""; failures = 0; }
 
     function submit(): void {

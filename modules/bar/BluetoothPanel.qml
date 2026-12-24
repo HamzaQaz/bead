@@ -126,7 +126,9 @@ PanelColumn {
         PanelRow {
             id: row
             required property var modelData   // a BluetoothDevice, or demo mode's made-up one
-            readonly property var d: modelData
+            // a device that just vanished (out of range, removed) is null for a
+            // frame before its row goes: read it as an empty one, not a TypeError
+            readonly property var d: modelData ?? ({})
             icon: root.glyph(d.icon)
             title: d.name
             lit: d.connected

@@ -236,11 +236,21 @@ PanelColumn {
                 color: Qt.alpha(Theme.text, 0.06)
                 // the picture, rounded by a mask (clip alone keeps square corners)
                 Image {
+                    id: shotImg
                     anchors.fill: parent
-                    source: Wallpaper.url(thumb.path)
+                    // a shot that's still being written fails to decode: try again
+                    // shortly rather than leave a blank tile until bead restarts
+                    property int tries: 0
+                    source: tries < 0 ? "" : Wallpaper.url(thumb.path)
                     sourceSize: Qt.size(240, 135)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    onStatusChanged: if (status === Image.Error && tries < 4) shotRetry.restart()
+                    Timer {
+                        id: shotRetry
+                        interval: 400
+                        onTriggered: { const t = shotImg.tries + 1; shotImg.tries = -1; shotImg.tries = t; }
+                    }
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         maskEnabled: true

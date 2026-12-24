@@ -258,6 +258,7 @@ Item {
             property real goo: root.blur * 2.5
             property color fill: root.fill
             property color shadow: "transparent"
+            property color glow: "transparent"   // goo.frag's halo: the island's alone
         }
 
         // input region, hover, click and swipe

@@ -663,7 +663,7 @@ Scope {
                                         required property var modelData
                                         // the row's width, shared evenly (as on the pop-ups)
                                         readonly property int perRow: row.actions.length <= 3 ? row.actions.length : 2
-                                        width: (parent.width - 6 * (perRow - 1)) / perRow
+                                        width: ((parent?.width ?? 0) - 6 * (perRow - 1)) / perRow
                                         height: 28
                                         radius: 14
                                         color: Qt.alpha(Theme.tone("action"), chipArea.containsMouse ? 0.25 : 0.15)
