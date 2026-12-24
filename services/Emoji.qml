@@ -6,7 +6,7 @@ import Quickshell.Io
 
 // Emoji and symbols (data/emojis.txt, from Caelestia's CLI: "<char> <words>").
 // search() matches every typed word against the names; type() types the
-// character into the window you were in (wtype), or copies it.
+// character into the window you were in (pasted, as Clipboard does), or copies it.
 Singleton {
     id: root
 
@@ -44,6 +44,13 @@ Singleton {
 
     function type(e: var, copyOnly: bool): void {
         if (copyOnly) Quickshell.execDetached(["wl-copy", e.c]);
-        else Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy; sleep 0.25; wtype -- "$1"', "sh", e.c]);
+        // pasted (Ctrl+V, Ctrl+Shift+V in a terminal, as the clipboard picker
+        // does), not typed: wtype typing an emoji into Chromium and Electron
+        // apps gave a box (they keep its first keymap; tried in Helium)
+        else Quickshell.execDetached(["sh", "-c", `printf %s "$1" | wl-copy; sleep 0.25
+            case $(hyprctl activewindow -j 2>/dev/null | jq -r '.class // ""') in
+            *kitty*|*foot*|*alacritty*|*Alacritty*|*wezterm*|*ghostty*|*konsole*|*terminal*|*Terminal*) wtype -M ctrl -M shift -k v -m shift -m ctrl ;;
+            *) wtype -M ctrl -k v -m ctrl ;;
+            esac`, "sh", e.c]);
     }
 }
