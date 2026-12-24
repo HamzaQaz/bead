@@ -24,7 +24,8 @@ PanelColumn {
         wrapMode: Text.Wrap
         font.family: Theme.font; font.pixelSize: Theme.small; font.letterSpacing: Theme.track(Theme.small)
         color: Theme.subtext
-        text: "Nothing unread. " + Messengers.on.map(a => Messengers.names[a]).join(" and ") + " show here when they send a notification (muted chats don't)."
+        text: Messengers.on.length === 0 ? "Nothing unread. Turn on WhatsApp or Telegram in Settings to see their chats here."
+            : "Nothing unread. " + Messengers.on.map(a => Messengers.names[a]).join(" and ") + " show here when they send a notification (muted chats don't)."
     }
     Repeater {
         model: Messengers.inbox.slice(0, 8)

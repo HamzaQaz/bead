@@ -20,7 +20,9 @@ PanelColumn {
 
     // which list: what's waiting, or what's been done
     property bool showHistory: false
-    onActiveChanged: if (active) Updates.refreshHistory()
+    // opened before the first check (it runs a couple of minutes after start):
+    // look now, rather than say "Not checked yet" over an empty list
+    onActiveChanged: if (active) { Updates.refreshHistory(); if (!Updates.checked && !Updates.checking) Updates.check(); }
     Connections { target: Updates; function onHistoryAsked(n: int): void { root.showHistory = true; root.open = n; } }
 
     PanelHeader {

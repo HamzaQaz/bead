@@ -34,7 +34,10 @@ PanelColumn {
     property string asking: ""   // network waiting for a password
     property string failed: ""   // last network that failed to connect
 
-    onActiveChanged: { if (!active) { asking = ""; failed = ""; } if (dev) dev.scannerEnabled = active; looking = 0; }
+    onActiveChanged: { if (!active) { asking = ""; failed = ""; } if (dev) dev.scannerEnabled = active; looking = 0; if (active) scanning.restart(); }
+    // the first seconds after opening: a scan is still filling the list in, so
+    // the network you're on alone doesn't read as all there is
+    Timer { id: scanning; interval: 6000 }
     // how long the open panel has had nothing to list (s): "looking…" gives way to "none in range"
     property int looking: 0
     Timer { interval: 1000; repeat: true; running: root.active && Networking.wifiEnabled && root.nets.length === 0; onTriggered: root.looking++ }
@@ -165,5 +168,14 @@ PanelColumn {
                 }
             }
         }
+    }
+    Label {
+        x: 4
+        visible: !Demo.on && scanning.running && Networking.wifiEnabled && root.nets.length > 0 && root.nets.length < 3
+        topPadding: 2
+        bottomPadding: 4
+        font.pixelSize: Theme.caption
+        font.letterSpacing: Theme.track(Theme.caption)
+        text: "Looking for other networks…"
     }
 }

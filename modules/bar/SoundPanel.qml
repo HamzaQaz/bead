@@ -61,11 +61,11 @@ PanelColumn {
         font.weight: Font.Medium
     }
 
-    PanelHeader { icon: "volume_up"; title: "Sound" }
-    // the full mixer: two outputs at once, mic effects, every app
-    Row {
-        anchors.right: parent.right
-        Action { text: "Advanced"; glyph: "tune"; onHit: { root.done(); AudioFx.open = true; } }
+    // the full mixer (two outputs at once, mic effects, every app), on the
+    // title line as the other panels' controls are, not a row of its own
+    PanelHeader {
+        icon: "volume_up"; title: "Sound"
+        Action { anchors.verticalCenter: parent.verticalCenter; text: "Advanced"; glyph: "tune"; onHit: { root.done(); AudioFx.open = true; } }
     }
 
     Level {
