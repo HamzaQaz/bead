@@ -22,7 +22,10 @@ Rectangle {
     radius: 13
     color: Qt.alpha(Theme.text, 0.06)
     Rectangle { // the pill slides to the chosen one
-        readonly property Item at: seg.children[ch.options.findIndex(o => o.v === ch.value)] ?? null
+        // by the Repeater's index, not seg.children: read while the delegates
+        // are still being made, children[i] could be the Repeater itself, and
+        // the last option's pill never showed (°F in Weather & units)
+        readonly property Item at: optRep.count, optRep.itemAt(ch.options.findIndex(o => o.v === ch.value))
         visible: !!at
         x: 2 + (at?.x ?? 0)
         y: 2
@@ -37,6 +40,7 @@ Rectangle {
         id: seg
         x: 2; y: 2
         Repeater {
+            id: optRep
             model: ch.options
             Item {
                 id: opt
