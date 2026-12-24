@@ -284,7 +284,8 @@ Row {
                 spacing: 2
                 Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; font.pixelSize: Theme.title; font.letterSpacing: Theme.track(Theme.title); font.weight: Font.Medium; color: Theme.text; text: "Pomodoro" }
                 Label {
-                    width: parent.width; elide: Text.ElideRight
+                    // two lines before it elides: one cut "Holds your second sc…"
+                    width: parent.width; elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
                     font.pixelSize: Theme.caption; font.letterSpacing: Theme.track(Theme.caption); font.features: { "tnum": 1 }
                     text: !Pomodoro.possible && !Pomodoro.active ? "Needs a second screen"
                         : Pomodoro.phase === "focus" ? "Focusing · " + Countdown.clock(Pomodoro.remaining, true) + " left on your second screen"
