@@ -5,7 +5,7 @@ Run while the key is held: records the default mic (pw-record, 16 kHz mono)
 and prints `level <0..1>` lines about 20 times a second. Writing `stop` to
 stdin ends the recording, transcribes it with whisper.cpp (local, on the GPU
 via Vulkan when ggml-vulkan is installed) and types the text into whatever
-has keyboard focus with wtype. `cancel`, a press shorter than 0.3 s or a
+has keyboard focus with ydotool (or wtype: see Typing below). `cancel`, a press shorter than 0.3 s or a
 recording with no speech in it types nothing. BEAD_DICTATE_DRY=1 or --no-type
 prints the text without typing it (voice commands use that).
 
@@ -105,25 +105,79 @@ def via_server(url: str, pcm: bytes, timeout=10, prompt="") -> str:
         return json.load(r).get("text", "")
 
 
+# Typing. wtype sends each call with a keymap of its own, and Chromium and
+# Electron apps (browsers, Discord, VS Code) keep using the previous one, so
+# live dictation's many small calls came out as wrong letters and lost spaces
+# (wtype issues #31, #58, #71). ydotool types as a plain US keyboard through
+# /dev/uinput, with no keymaps to go stale; bead runs its daemon
+# (services/Dictation.qml) and says where with YDOTOOL_SOCKET. wtype is still
+# the way for what a US keyboard has no key for (é, emoji), and the fallback.
+YDOTOOL_KEYS = set(chr(c) for c in range(0x20, 0x7f)) | {"\n", "\t"}
+BACKSPACE = 14  # KEY_BACKSPACE
+
+
+def ydotool_ready() -> bool:
+    sock = os.environ.get("YDOTOOL_SOCKET", "")
+    if not sock or not os.path.exists(sock) or not shutil.which("ydotool"):
+        return False
+    # its keycodes are a US keyboard's: on another layout they'd be other letters
+    try:
+        out = subprocess.run(["hyprctl", "getoption", "input:kb_layout", "-j"],
+                             capture_output=True, text=True, timeout=2).stdout
+        layout = json.loads(out).get("str", "us") or "us"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        layout = "us"
+    return layout.split(",")[0].strip() in ("us", "")
+
+
+def runs(text: str):
+    """text in stretches ydotool can type (True) and ones it can't (False)."""
+    out = []
+    for ch in text:
+        ok = ch in YDOTOOL_KEYS
+        if out and out[-1][0] == ok:
+            out[-1][1] += ch
+        else:
+            out.append([ok, ch])
+    return [(ok, t) for ok, t in out]
+
+
 class Typer:
     """Types text into the focused window, keeping track of what it typed so
     a later, better guess can replace it: backspace to where they agree, then
     type the rest."""
 
-    def __init__(self):
+    def __init__(self, ydotool=None):
         self.typed = ""
         self.lock = threading.Lock()
+        self.ydotool = ydotool  # None: decided at the first typing (bead may
+        # have only just started ydotoold, on the first dictation)
+
+    def backspace(self, n: int):
+        if self.ydotool:
+            subprocess.run(["ydotool", "key", "-d", "2"] + ["%d:1" % BACKSPACE, "%d:0" % BACKSPACE] * n, timeout=30)
+        else:
+            subprocess.run(["wtype"] + ["-k", "BackSpace"] * n, timeout=30)
+
+    def type(self, text: str):
+        for ok, t in (runs(text) if self.ydotool else [(False, text)]):
+            if ok:
+                subprocess.run(["ydotool", "type", "-d", "2", "-H", "2", "--", t], timeout=30)
+            else:
+                subprocess.run(["wtype", "--", t], timeout=30)
 
     def to(self, target: str):
         with self.lock:
+            if self.ydotool is None:
+                self.ydotool = ydotool_ready()
             c = 0
             while c < min(len(self.typed), len(target)) and self.typed[c] == target[c]:
                 c += 1
             back = len(self.typed) - c
             if back:
-                subprocess.run(["wtype"] + ["-k", "BackSpace"] * back, timeout=30)
+                self.backspace(back)
             if target[c:]:
-                subprocess.run(["wtype", "--", target[c:]], timeout=30)
+                self.type(target[c:])
             self.typed = target
 
 

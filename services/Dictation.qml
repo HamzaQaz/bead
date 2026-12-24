@@ -7,7 +7,8 @@ import Quickshell.Io
 
 // Push-to-talk dictation: hold the key, speak, release, and the words are
 // typed into whatever text field has focus (any app, or bead's own fields).
-// The work is bin/bead-dictate: pw-record, then whisper.cpp, then wtype.
+// The work is bin/bead-dictate: pw-record, then whisper.cpp, then typing it:
+// with ydotool through bead's own ydotoold (below), else wtype.
 // Live: the words are typed while you speak (through the warm whisper-server
 // voice commands use), and the final transcript corrects them on release.
 Singleton {
@@ -27,6 +28,7 @@ Singleton {
         // a muted mic records silence, which then does nothing: say so instead
         if (Audio.micMuted) { root.failed("Your mic is muted"); return; }
         Voice.ensureWhisper();
+        if (!ydotoold.running) ydotoold.running = true;
         level = 0;
         partial = "";
         state = "listening";
@@ -54,8 +56,19 @@ Singleton {
         else stop();
     }
 
+    // ydotool's daemon, for typing (bin/bead-dictate's Typer: wtype's keymaps
+    // garble text in Chromium and Electron apps). Started on the first dictation
+    // and kept, on a socket of bead's own; it ends with bead. If it can't start
+    // (no ydotool, or no access to /dev/uinput) there's no socket, and wtype types.
+    readonly property string ydotoolSocket: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/bead-ydotool.sock"
+    Process {
+        id: ydotoold
+        command: ["sh", "-c", 'command -v ydotoold >/dev/null && rm -f "$1" && exec setpriv --pdeathsig TERM ydotoold --socket-path="$1" --socket-perm=0600', "sh", root.ydotoolSocket]
+    }
+
     Process {
         id: helper
+        environment: ({ YDOTOOL_SOCKET: root.ydotoolSocket })
         command: [Paths.cmd("bead-dictate"), "--live", "--partials",
             "--server", "http://127.0.0.1:" + Voice.whisperPort, "--model", SpeechModels.path, "--lang", SpeechModels.lang]
         stdinEnabled: true
