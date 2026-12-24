@@ -56,7 +56,8 @@ Scope {
         function toggle(): void { root.hidden = !root.hidden; }
         function show(): void { root.hidden = false; }
         function hide(): void { root.hidden = true; }
-        // the media card without hovering (a keybind, or checking how it looks)
+        // the media card without hovering (a keybind, or checking how it looks);
+        // paused too: asked for, it shows the play button rather than nothing
         function media(): void { root.mediaPinned = !root.mediaPinned; }
         // keep the size just applied (the same as tapping the island's question)
         function keepSize(): string { if (!root.sizePending) return "nothing to confirm"; root.sizeKeep(); return "kept"; }
@@ -971,7 +972,9 @@ Scope {
         target: Activities
         function onFinished(it, ok, text) {
             const took = Activities.elapsed(it);
-            if (ok) root.toast("check_circle", it.label + " done \u00b7 " + took + (text ? " \u00b7 " + text : ""), "action", 2600);
+            // a finishing line of its own replaces "<label> done" (read together
+            // they said "Downloading x done · 1s · Downloaded")
+            if (ok) root.toast("check_circle", (text || it.label + " done") + " \u00b7 " + took, "action", 2600);
             else root.toast("error", it.label + " failed \u00b7 " + (text || took), "error", 3400);
         }
     }
@@ -1238,7 +1241,7 @@ Scope {
             readonly property bool tucked: root.hidden || root.fullscreen || (root.covered && !IslandShape.previewing) || !root.settled
                 || !Boot.ready                // still loading: it comes out with the frame
                 || (Lock.cold && Lock.locked) // started locked: it comes out as the lock clears
-            readonly property string state: Passkey.active || Polkit.active ? "passkey" : Updates.shown && Updates.phase !== "" && root.pinnedOn === "" ? "update" : Voice.active ? "voice" : root.overviewOpen ? "overview" : root.launcherOpen ? "launcher" : open ? "open" : shelfShown ? "shelf" : mediaCard || (root.mediaPinned && root.playing) ? "media" : showsActivity ? "activity" : tucked && !Dictation.active && !Voice.active && !(Activities.items.length > 0 && !root.fullscreen) ? "tucked" : "rest"
+            readonly property string state: Passkey.active || Polkit.active ? "passkey" : Updates.shown && Updates.phase !== "" && root.pinnedOn === "" ? "update" : Voice.active ? "voice" : root.overviewOpen ? "overview" : root.launcherOpen ? "launcher" : open ? "open" : shelfShown ? "shelf" : mediaCard || (root.mediaPinned && !!root.player) ? "media" : showsActivity ? "activity" : tucked && !Dictation.active && !Voice.active && !(Activities.items.length > 0 && !root.fullscreen) ? "tucked" : "rest"
             onStateChanged: {
                 // see tuckW: keep a small state's width; a big one (dashboard,
                 // launcher…) tucks at the resting width, not as a wide strip
