@@ -30,8 +30,9 @@ install: build
 	@$(MAKE) --no-print-directory install-files >/dev/null
 	@: "where it came from, for bead update"
 	@echo "$(CURDIR)" >$(SHARE)/source
-	@if pgrep -f "^qs -p $(SHARE) -n" >/dev/null; then \
-		: "anchored: an unanchored pattern also matches this very shell"; \
+	@if qs -p $(SHARE) ipc call toast ping 2>/dev/null | grep -q pong; then \
+		: "asked, not pgrep'd: after a crash Quickshell relaunches bead as plain"; \
+		: "/usr/bin/quickshell, and a running bead was then never restarted"; \
 		if $(PREFIX)/bin/bead restart >/dev/null; then echo "bead restarted"; \
 		else echo "bead failed to start: rolled back to the previous version" >&2; \
 			rm -rf $(SHARE).broken && mv $(SHARE) $(SHARE).broken && mv $(SHARE).prev $(SHARE) && \

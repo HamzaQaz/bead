@@ -59,7 +59,8 @@ PanelColumn {
     // look for new devices while the panel is open
     onActiveChanged: scan()
     Connections { target: root.bt; function onEnabledChanged() { root.scan(); } }
-    function scan(): void { if (bt && bt.enabled) bt.discovering = active; }
+    // (only a change: stopping a scan that never started makes bluez complain)
+    function scan(): void { if (bt && bt.enabled && bt.discovering !== active) bt.discovering = active; }
     // the refresh button: a fresh scan (the panel is already scanning while open,
     // so a plain toggle would have stopped it)
     function rescan(): void {
@@ -126,35 +127,35 @@ PanelColumn {
         PanelRow {
             id: row
             required property var modelData   // a BluetoothDevice, or demo mode's made-up one
-            // a device that just vanished (out of range, removed) is null for a
-            // frame before its row goes: read it as an empty one, not a TypeError
-            readonly property var d: modelData ?? ({})
-            icon: root.glyph(d.icon)
-            title: d.name
-            lit: d.connected
-            dim: !d.paired && !d.connected
-            readonly property bool pairingNow: d.pairing || root.pairingAddr === d.address
+            // a device that just went (out of range, removed) is deleted under its
+            // row for a frame before the row goes: every read is d?.x, not a TypeError
+            readonly property var d: modelData
+            icon: root.glyph(d?.icon)
+            title: d?.name ?? ""
+            lit: !!d?.connected
+            dim: !d?.paired && !d?.connected
+            readonly property bool pairingNow: d?.pairing || root.pairingAddr === d?.address
             // a phone: its sound and calls can come to this computer (services/Calls.qml)
-            readonly property bool phone: !Demo.on && d.paired && /phone/.test(d.icon ?? "")
-            busy: pairingNow || Calls.speakerBusy === d.address || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting
+            readonly property bool phone: !Demo.on && !!d?.paired && /phone/.test(d?.icon ?? "")
+            busy: pairingNow || Calls.speakerBusy === d?.address || d?.state === BluetoothDeviceState.Connecting || d?.state === BluetoothDeviceState.Disconnecting
             sub: pairingNow ? "Pairing…"
-                : !d.paired && root.pairErrors[d.address] ? root.pairErrors[d.address]
-                : d.state === BluetoothDeviceState.Connecting ? "Connecting…"
-                : d.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
-                : row.phone && d.connected ? "Its sound and calls play here"
+                : !d?.paired && root.pairErrors[d?.address] ? root.pairErrors[d?.address]
+                : d?.state === BluetoothDeviceState.Connecting ? "Connecting…"
+                : d?.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
+                : row.phone && d?.connected ? "Its sound and calls play here"
                 : row.phone ? "Switch on to use this computer as its speaker"
-                : d.connected ? (d.batteryAvailable ? `Connected · ${Math.round(d.battery * 100)}%` : "Connected")
-                : d.paired ? "Paired" : "Tap to pair"
+                : d?.connected ? (d?.batteryAvailable ? `Connected · ${Math.round(d?.battery * 100)}%` : "Connected")
+                : d?.paired ? "Paired" : "Tap to pair"
             Toggle {
                 visible: row.phone
                 anchors.verticalCenter: parent?.verticalCenter
-                checked: row.d.connected
-                onToggled: Calls.setSpeaker(row.d.address, !row.d.connected)
+                checked: !!row.d?.connected
+                onToggled: Calls.setSpeaker(row.d?.address, !row.d?.connected)
             }
             // freshly paired: trust it and connect
             Connections {
                 target: typeof row.d?.pairedChanged === "function" ? row.d : null   // a real device, not a demo one
-                function onPairedChanged() { if (row.d.paired) { row.d.trusted = true; row.d.connect(); } }
+                function onPairedChanged() { if (row.d?.paired) { row.d.trusted = true; row.d.connect(); } }
             }
             onClicked: {
                 if (Demo.on) return;
