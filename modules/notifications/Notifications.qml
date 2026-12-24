@@ -177,6 +177,9 @@ Scope {
         bodyImagesSupported: false
         imageSupported: true
         persistenceSupported: true
+        // the icon notify-send -i sends (a file or an icon name), kept for the
+        // history: the live image is an in-memory one that a restart loses
+        extraHints: ["image-path", "image_path"]
 
         onNotification: n => {
             n.tracked = true;
@@ -547,7 +550,7 @@ Scope {
                                 required property var modelData
                                 required property int index
                                 readonly property bool ticked: pill.sel.includes(index)
-                                width: parent.width
+                                width: parent?.width ?? 0
                                 height: optText.implicitHeight + 18
                                 radius: 12
                                 color: Qt.alpha(Theme.tone("action"), optMa.containsMouse ? 0.22 : ticked ? 0.18 : 0.1)

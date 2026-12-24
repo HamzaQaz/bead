@@ -123,7 +123,9 @@ Singleton {
             appName: n.appName,
             summary: n.summary,
             body: n.body,
-            appIcon: n.appIcon,
+            // no app icon: the image-path hint (notify-send -i), which outlives
+            // a restart where `image` (an image:// one) doesn't
+            appIcon: n.appIcon || String(n.hints?.["image-path"] ?? n.hints?.["image_path"] ?? ""),
             image: n.image,
             urgency: n.urgency,
             actions: n.actions.map(a => ({ id: a.identifier, label: a.text }))
