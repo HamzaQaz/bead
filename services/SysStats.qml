@@ -40,6 +40,12 @@ Singleton {
 
     property var lastCpu: null
     property var lastNet: null
+    // sampling stops while nothing shows the stats: a history from minutes ago
+    // drawn straight on from now would read as a continuous 40 s, so start over
+    property real sampledAt: 0
+    onActiveChanged: if (active && Date.now() - sampledAt > 3000) {
+        cpuHistory = []; gpuHistory = []; rxHistory = []; txHistory = [];
+    }
 
     function fmtRate(b: real): string {
         if (b < 1024) return Math.round(b) + " B/s";
@@ -156,6 +162,7 @@ Singleton {
                     root.memTotalGb = total / 1048576;
                 }
                 if (coreNow.length) { root.cores = cores; root.lastCores = coreNow; }
+                root.sampledAt = Date.now();
                 root.rxHistory = [...root.rxHistory, root.rxRate].slice(-root.historyLength);
                 root.txHistory = [...root.txHistory, root.txRate].slice(-root.historyLength);
                 root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historyLength);
