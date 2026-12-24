@@ -5,7 +5,7 @@
 // pasted look), and a look can be shared as text. Pure: tests/tst_look.qml.
 
 var PAGES = [
-    { id: "look", t: "Look & feel", g: "palette", d: "Accent, the frame, fonts and clock" },
+    { id: "look", t: "Look & feel", g: "brush", d: "Accent, the frame, fonts and clock" },
     { id: "motion", t: "Motion", g: "animation", d: "How fast and springy things move" },
     { id: "island", t: "Island", g: "pill", d: "Each of the island's states" },
     { id: "popups", t: "Pop-ups", g: "notifications_active", d: "Notification pop-ups, timing and per-app rules" },
