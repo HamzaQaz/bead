@@ -32,7 +32,7 @@ Singleton {
     }
     Process {
         running: true
-        command: ["gsettings", "monitor", "org.gnome.desktop.interface", "enable-animations"]
+        command: ["setpriv", "--pdeathsig", "TERM", "gsettings", "monitor", "org.gnome.desktop.interface", "enable-animations"]
         stdout: SplitParser { onRead: line => root.systemReduced = /false\s*$/.test(line) }
     }
 

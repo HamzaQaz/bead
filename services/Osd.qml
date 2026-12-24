@@ -154,7 +154,7 @@ Singleton {
     Process {
         id: usbWatch
         running: true
-        command: ["udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb/usb_device"]
+        command: ["setpriv", "--pdeathsig", "TERM", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb/usb_device"]
         stdout: SplitParser {
             onRead: line => {
                 if (/^UDEV\s/.test(line)) root.usbFlush();

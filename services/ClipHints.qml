@@ -24,7 +24,7 @@ Singleton {
     Process {
         id: watch
         running: Settings.clipHints
-        command: ["sh", "-c", "exec wl-paste --type text --watch sh -c 'wl-paste --list-types 2>/dev/null | grep -q passwordManagerHint && exit 0; head -c 400; printf \"\\036\"'"]
+        command: ["sh", "-c", "exec setpriv --pdeathsig TERM wl-paste --type text --watch sh -c 'wl-paste --list-types 2>/dev/null | grep -q passwordManagerHint && exit 0; head -c 400; printf \"\\036\"'"]
         stdout: SplitParser {
             splitMarker: "\u001e"
             onRead: data => root.read(data)

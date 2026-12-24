@@ -212,7 +212,7 @@ Singleton {
     Process {
         id: clipWatch
         running: true
-        command: ["sh", "-c", 'dir="$1"; mkdir -p "$dir"; exec wl-paste --type image --watch sh -c \'
+        command: ["sh", "-c", 'dir="$1"; mkdir -p "$dir"; exec setpriv --pdeathsig TERM wl-paste --type image --watch sh -c \'
             f="$0/copied-$(date +%H%M%S)-$$"
             cat > "$f.part" || { rm -f "$f.part"; exit 0; }
             [ "${CLIPBOARD_STATE:-data}" = data ] && [ -s "$f.part" ] || { rm -f "$f.part"; exit 0; }
