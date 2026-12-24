@@ -284,7 +284,9 @@ Item {
 
     // ── maths ──
     readonly property bool mathy: /^=/.test(query.trim()) || /^[\d(.\-+√]/.test(query.trim())
-    readonly property string expr: query.trim().replace(/^=\s*/, "")
+    // "12% of 80": qalc reads "of" as nothing it knows ("rem(12, 1 B)"), so
+    // it's said as the multiplication it means
+    readonly property string expr: query.trim().replace(/^=\s*/, "").replace(/%\s+of\s+/gi, "% * ")
     QtObject {
         id: calc
         property string result: ""

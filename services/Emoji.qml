@@ -27,15 +27,19 @@ Singleton {
         const words = q.toLowerCase().split(/\s+/).filter(w => w);
         if (!words.length) return all.slice(0, 60);
         const out = [];
+        const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const res = words.map(w => ({ whole: new RegExp("(^|\\s)" + esc(w) + "(\\s|$)"), lead: new RegExp("(^|\\s)" + esc(w)) }));
         for (const e of all) {
             const n = e.name.toLowerCase();
             if (!words.every(w => n.includes(w))) continue;
-            // whole-word and leading matches first
-            const s = words.reduce((acc, w) => acc + (new RegExp("(^|\\s)" + w.replace(/[^a-z0-9]/g, "")).test(n) ? 2 : 1), 0);
-            out.push({ e, s });
-            if (out.length > 400) break;
+            // a whole word beats the start of one beats the middle of one; then
+            // the earlier it comes (the name leads, keywords follow: "smile"
+            // found "face exhaling … smile" before "smiling face"), then shorter
+            const s = res.reduce((acc, r) => acc + (r.whole.test(n) ? 3 : r.lead.test(n) ? 2 : 1), 0);
+            const at = Math.min(...res.map((r, i) => { const m = n.match(r.whole); return m ? m.index : 1000 + n.indexOf(words[i]); }));
+            out.push({ e, s, at, len: n.length });
         }
-        return out.sort((a, b) => b.s - a.s).slice(0, 60).map(x => x.e);
+        return out.sort((a, b) => b.s - a.s || a.at - b.at || a.len - b.len).slice(0, 60).map(x => x.e);
     }
 
     function type(e: var, copyOnly: bool): void {
