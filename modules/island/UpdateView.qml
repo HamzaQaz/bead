@@ -112,8 +112,9 @@ Item {
                     Title { width: parent.width; text: "Update " + Updates.count + (Updates.count === 1 ? " package" : " packages") }
                     Sub {
                         width: parent.width
+                        wrapMode: Text.Wrap; maximumLineCount: 2   // the warning whole, not "read why before u…"
                         text: Updates.trustChecking ? "Checking the " + Updates.aurNames.length + " from the AUR…"
-                            : Updates.trustWorst === "danger" ? "One from the AUR looks unsafe: read why before updating"
+                            : Updates.trustWorst === "danger" ? ((n => n > 1 ? n + " from the AUR look unsafe" : "One from the AUR looks unsafe")(Updates.aurNames.filter(a => Updates.trust[a]?.level === "danger").length)) + ": read why before updating"
                             : Updates.trustWorst === "caution" ? "Some from the AUR are worth a look first"
                             : Updates.aurNames.length + " from the AUR are built from their recipes: they look fine"
                     }
