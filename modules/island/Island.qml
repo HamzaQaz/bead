@@ -979,6 +979,12 @@ Scope {
         }
     }
     Connections { target: Demo; function onToastWanted(icon, text, tone) { root.toast(icon, text, tone, 3000); } }
+    // an app stopped responding (services/Frozen.qml): tap to force quit it
+    Connections {
+        target: Frozen
+        function onFrozen(a) { root.toast("hourglass_empty", a.name + " isn't responding \u00b7 tap to force quit", "warning", Frozen.promptMs, { tap: () => Frozen.forceQuit(), now: true }); }
+        function onThawed() { if (root.activity === "toast" && root.toastText.includes("isn't responding")) root.activity = ""; }
+    }
     // `demo pop KIND`: a pop-up as its trigger shows it, nothing changed
     property int demoPeek: -1
     Connections {
