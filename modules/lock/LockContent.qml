@@ -26,7 +26,8 @@ Item {
     readonly property bool login: Lock.atLogin
     readonly property string greeting: {
         const h = clock.date.getHours();
-        const part = h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening";
+        // the dashboard's hours (it said "Good evening" at 3 am, the dashboard "Good night")
+        const part = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
         return Demo.on ? part : part + ", " + Session.firstName;
     }
 
@@ -292,7 +293,8 @@ Item {
         Text {
             visible: root.login
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height - 64 - height
+            // above what's playing when that shows (it sat on the player's card)
+            y: nowPlaying.visible ? nowPlaying.y - 20 - height : parent.height - 64 - height
             opacity: 0.55 * root.stage(0.4, 1)
             font.family: Theme.font
             font.pixelSize: Theme.heading
@@ -508,6 +510,7 @@ Item {
 
         // ── what's playing ──
         Rectangle {
+            id: nowPlaying
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 48 - 26 * (1 - opacity)
