@@ -17,7 +17,9 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string stillDir: (Quickshell.env("XDG_PICTURES_DIR") || home + "/Pictures") + "/Wallpapers"
-    readonly property string workshop: home + "/.local/share/Steam/steamapps/workshop/content/431960"
+    // Steam's own library; Wallpaper Engine can live in any of the libraries
+    // listed in its libraryfolders.vdf (another drive), so the lister looks in all
+    readonly property string steam: home + "/.local/share/Steam"
     readonly property string engine: home + "/.local/bin/wallengine"
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || home + "/.local/state") + "/bead"
 
@@ -99,10 +101,12 @@ Singleton {
         command: ["sh", "-c", `
             find "$1" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) ! -name 'we-*' -printf 'S\\t%p\\n' | sort
             [ -x "$3" ] || exit 0 # live wallpapers need the engine
-            for d in "$2"/*/; do
+            { echo "$2"; sed -n 's/^[[:space:]]*"path"[[:space:]]*"\\(.*\\)"/\\1/p' "$2/steamapps/libraryfolders.vdf" 2>/dev/null; } | sort -u | while IFS= read -r lib; do
+            for d in "$lib"/steamapps/workshop/content/431960/*/; do
                 p=$(ls "$d"preview.* 2>/dev/null | head -1); [ -n "$p" ] && [ -f "$d"project.json ] || continue
                 jq -r --arg id "$(basename "$d")" --arg p "$p" 'select(.type != null) | ["L", $id, (.type | ascii_downcase), $p, (.title // $id)] | @tsv' "$d"project.json 2>/dev/null
-            done`, "sh", root.stillDir, root.workshop, root.engine]
+            done
+            done`, "sh", root.stillDir, root.steam, root.engine]
         stdout: StdioCollector {
             onStreamFinished: {
                 const s = [], l = [];
