@@ -226,7 +226,8 @@ Item {
         opacity: (1 - root.volT) * (root.seekable ? 1 : 0)
         visible: opacity > 0.01
         lead: root.fmt(seek.pressed ? seek.preview * root.length : root.pos)
-        trail: root.fmt(root.length)
+        // what's left, as the dashboard's player says it (it showed the length)
+        trail: "-" + root.fmt(Math.max(0, root.length - (seek.pressed ? seek.preview * root.length : root.pos)))
         value: seek.pressed ? seek.preview : root.pos / Math.max(1, root.length)
         thick: seekHover.hovered || seek.pressed
         HoverHandler { id: seekHover; margin: 6 }

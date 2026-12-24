@@ -55,7 +55,8 @@ Singleton {
     Process { id: writer; onExited: chainProc.running = true }
     Process {
         id: chainProc
-        command: ["pipewire", "-c", root.confPath]
+        // ends with bead (a crash left it running: a second "bead Mic")
+        command: ["setpriv", "--pdeathsig", "TERM", "pipewire", "-c", root.confPath]
         onRunningChanged: if (!running && root.effectsOn && !restartChain.running) crashRestart.restart()
     }
     Timer { id: crashRestart; interval: 3000; onTriggered: if (root.effectsOn && !chainProc.running) chainProc.running = true }
@@ -118,7 +119,7 @@ Singleton {
         running: true
         command: ["sh", "-c", `
             pactl list short modules | awk '/sink_name=bead_both|media.name=bead-monitor/ {print $1}' | xargs -r -n1 pactl unload-module
-            pkill -u "$(id -u)" -f '^pipewire -c .*/bead/mic-chain.conf$'
+            pkill -u "$(id -u)" -f '(^|/)pipewire -c .*/bead/mic-chain.conf$'   # it runs as /usr/bin/pipewire
             [ -f "$1" ] && echo rnnoise; exit 0`, "sh", root.rnnoise]
         stdout: StdioCollector { onStreamFinished: root.hasRnnoise = text.includes("rnnoise") }
         onExited: { root.applyBoth(); root.applyMonitor(); if (root.effectsOn) restartChain.restart(); }
