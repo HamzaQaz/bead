@@ -5,13 +5,35 @@
 # No terminal and no questions: pacman and paru run with --noconfirm (their
 # default answers), paru skips its PKGBUILD review (bead shows the AUR
 # changes before you start). Passwords go through polkit (pkexec), which
-# bead itself answers as your polkit agent (services/Polkit.qml).
+# bead itself answers as your polkit agent (services/Polkit.qml): once per
+# run, since every pacman after the first goes through bin/bead-root.
 #
 # Prints the tools' own output, plus "@@stage <name>" before each stage and
 # "@@done" or "@@fail <stage> <code>" at the end. Exits with the failing code.
 set -u
 export LC_ALL=C   # English output, for services/sysupdate.js to read
 fail() { echo "@@fail $1 $2"; exit "$2"; }
+
+# as_root: ask for the password once, then `$asroot pacman ...` (and paru's
+# --sudo) run pacman as root through bin/bead-root until this script ends
+here=$(dirname "$(readlink -f "$0")")
+asroot=pkexec
+as_root() {
+	[ -x "$here/bead-root" ] || return 0   # not installed: pkexec every time
+	dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/bead-root.XXXXXX") || return 0
+	trap 'rm -rf "$dir"' EXIT
+	trap 'exit 130' INT TERM
+	pkexec "$here/bead-root" --serve "$dir" &
+	pid=$!
+	while [ ! -S "$dir/sock" ]; do
+		# gone (or a zombie): cancelled or refused. Not kill -0: it's root once allowed
+		st=Z; read -r _ _ st _ <"/proc/$pid/stat" 2>/dev/null
+		[ "$st" != Z ] || { wait "$pid"; fail "${1:-repo}" $?; }
+		sleep 0.2
+	done
+	export BEAD_ROOT_SOCK="$dir/sock"
+	asroot="$here/bead-root"
+}
 
 # bead-sysupdate install repo|flathub|aur <name>: one app, for the App Store
 # (services/Store.qml); the same markers, with the stage "install"
@@ -22,10 +44,11 @@ if [ "${1:-}" = install ]; then
 	repo) pkexec stdbuf -oL -eL pacman -S --needed --noconfirm --noprogressbar -- "$name" 2>&1 || fail install $? ;;
 	flatpak|flathub) stdbuf -oL -eL flatpak install -y --noninteractive flathub "$name" 2>&1 || fail install $? ;;
 	aur)
+		as_root install
 		if command -v paru >/dev/null; then
-			stdbuf -oL -eL paru -S --needed --noconfirm --skipreview --noprogressbar --sudo pkexec --nosudoloop -- "$name" 2>&1 || fail install $?
+			stdbuf -oL -eL paru -S --needed --noconfirm --skipreview --noprogressbar --sudo "$asroot" --nosudoloop -- "$name" 2>&1 || fail install $?
 		elif command -v yay >/dev/null; then
-			stdbuf -oL -eL yay -S --needed --noconfirm --noprogressbar --sudo pkexec --nosudoloop --answerdiff None --answerclean None -- "$name" 2>&1 || fail install $?
+			stdbuf -oL -eL yay -S --needed --noconfirm --noprogressbar --sudo "$asroot" --nosudoloop --answerdiff None --answerclean None -- "$name" 2>&1 || fail install $?
 		else echo "error: no AUR helper (paru or yay)"; fail install 127; fi ;;
 	*) echo "error: unknown source $src"; fail install 2 ;;
 	esac
@@ -56,21 +79,23 @@ fi
 stages=${*:-repo aur flatpak}
 # held versions (rolled back from): BEAD_IGNORE="a,b" keeps them out of this update
 ignore=${BEAD_IGNORE:+--ignore $BEAD_IGNORE}
+# the password once, for the repos and every AUR build after them
+case " $stages " in *" repo "* | *" aur "*) as_root "${stages%% *}" ;; esac
 
 for s in $stages; do
 	case $s in
 	repo)
 		echo "@@stage repo"
 		# stdbuf: line by line, not in blocks at the end
-		pkexec stdbuf -oL -eL pacman -Syu --noconfirm --noprogressbar $ignore 2>&1 || fail repo $?
+		"$asroot" pacman -Syu --noconfirm --noprogressbar $ignore 2>&1 || fail repo $?
 		;;
 	aur)
 		helper=$(command -v paru || command -v yay) || continue
 		echo "@@stage aur"
 		if [ "${helper##*/}" = paru ]; then
-			stdbuf -oL -eL paru -Sua --noconfirm --skipreview --noprogressbar --sudo pkexec --nosudoloop $ignore 2>&1 || fail aur $?
+			stdbuf -oL -eL paru -Sua --noconfirm --skipreview --noprogressbar --sudo "$asroot" --nosudoloop $ignore 2>&1 || fail aur $?
 		else
-			stdbuf -oL -eL yay -Sua --noconfirm --noprogressbar --sudo pkexec --nosudoloop --answerdiff None --answerclean None $ignore 2>&1 || fail aur $?
+			stdbuf -oL -eL yay -Sua --noconfirm --noprogressbar --sudo "$asroot" --nosudoloop --answerdiff None --answerclean None $ignore 2>&1 || fail aur $?
 		fi
 		;;
 	flatpak)
