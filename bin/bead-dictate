@@ -295,22 +295,27 @@ def main():
     stop = threading.Event()
     cancelled = threading.Event()
 
-    def commands():
-        for line in sys.stdin:
-            cmd = line.strip()
-            if cmd == "free":
-                free_at[0] = time.monotonic()
-                free.set()
-                continue
-            if cmd == "cancel":
-                cancelled.set()
-            if cmd in ("stop", "cancel"):
-                break
-        stop.set()  # stdin closed counts as stop
-    threading.Thread(target=commands, daemon=True).start()
-
     free = threading.Event()  # the key's been let go: safe to type, and hands-free
     free_at = [0.0]
+
+    # (made before this starts: a quick tap's "free" is often waiting on stdin
+    # already, and reading it before free_at existed killed this thread, so the
+    # second tap's "stop" was never heard and it listened forever)
+    def commands():
+        try:
+            for line in sys.stdin:
+                cmd = line.strip()
+                if cmd == "free":
+                    free_at[0] = time.monotonic()
+                    free.set()
+                    continue
+                if cmd == "cancel":
+                    cancelled.set()
+                if cmd in ("stop", "cancel"):
+                    break
+        finally:
+            stop.set()  # stdin closed counts as stop; so does this thread failing
+    threading.Thread(target=commands, daemon=True).start()
     frames = bytearray()
     lock = threading.Lock()
     heard_speech = threading.Event()

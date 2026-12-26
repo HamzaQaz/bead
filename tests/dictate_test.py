@@ -66,5 +66,30 @@ class Typing(unittest.TestCase):
         self.assertEqual(self.calls, [["wtype", "--", "x"]])
 
 
+class Commands(unittest.TestCase):
+    """the helper run for real, with a pw-record that records silence"""
+    def run_helper(self, stdin: bytes):
+        import subprocess, tempfile
+        d = tempfile.mkdtemp()
+        fake = os.path.join(d, "pw-record")
+        with open(fake, "w") as f:
+            f.write("#!/bin/sh\nexec cat /dev/zero\n")  # silence, until it's stopped
+        os.chmod(fake, 0o755)
+        model = os.path.join(d, "model.bin")
+        open(model, "w").close()
+        env = dict(os.environ, PATH=d + ":" + os.environ["PATH"], BEAD_DICTATE_DRY="1")
+        return subprocess.run([os.path.join(HERE, "..", "bin", "bead-dictate"), "--live", "--partials",
+                               "--server", "http://127.0.0.1:9", "--model", model],
+                              input=stdin, env=env, capture_output=True, timeout=10)
+
+    def test_a_tap_before_it_has_started_still_stops(self):
+        # a quick tap writes "free" while the helper is still starting up; it
+        # killed the command reader, so the second tap's "stop" went unheard
+        # and the island said "listening" until bead restarted
+        r = self.run_helper(b"free\nstop\n")
+        self.assertEqual(r.returncode, 0, r.stderr.decode())
+        self.assertNotIn(b"Traceback", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
